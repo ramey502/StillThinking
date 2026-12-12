@@ -2,11 +2,11 @@
 
 **When you tell an AI to go ahead, what have you agreed to?**
 
-[Download for Mac · 0.6.0 preview](https://github.com/ramey502/ownreason/releases/download/v0.6.0/OwnReason-0.6.0-macOS-arm64.zip) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
+[Download for Mac · 0.6.1 preview](https://github.com/ramey502/ownreason/releases/download/v0.6.1/OwnReason-0.6.1-macOS-arm64.zip) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
 
 OwnReason is a local decision journal for people who work with AI. It brings one message back at the end of the day or week and gives you space to explain your choice.
 
-The app has a **Simplified Chinese interface** and targets Apple silicon Macs running macOS 13 or later. The ZIP includes the Mac app, an optional Edge connector and a setup guide. This preview is ad hoc signed and **has not been notarized by Apple**. macOS may block it. See the [release and SHA-256 checksum](https://github.com/ramey502/ownreason/releases/tag/v0.6.0) or build from source below.
+The app has a **Simplified Chinese interface** and targets Apple silicon Macs running macOS 13 or later. The ZIP includes the Mac app, an optional Edge connector and a setup guide. This preview is ad hoc signed and **has not been notarized by Apple**. macOS may block it. See the [release and SHA-256 checksum](https://github.com/ramey502/ownreason/releases/tag/v0.6.1) or build from source below.
 
 ## Why we built it
 
@@ -36,11 +36,11 @@ The journal works offline without an account or extension. In **设置**, enable
 
 | Source | How it works |
 | --- | --- |
-| Edge | The optional connector recognizes submissions on selected ChatGPT, Claude, DeepSeek, Doubao, Zhipu Qingyan, Kimi, Qianwen, Tencent Yuanbao and Z.ai pages. |
+| Edge | The optional connector looks for new matching user messages after a send gesture on selected ChatGPT, Claude, DeepSeek, Doubao, Zhipu Qingyan, Kimi, Qianwen, Tencent Yuanbao and Z.ai pages. |
 | Codex | A UserPromptSubmit hook receives the text you submit. Review the generated configuration before enabling it. |
 | Native Mac clients | Experimental. Requires selecting an app and granting Accessibility permission. Only recognizable outgoing messages qualify. |
 
-Changing page layouts and missing accessibility labels can cause missed entries. A visible submission cannot prove delivery. Check important entries against the original. [Setup guide in Chinese](docs/本机试用.md)
+Leave web capture collapsed if you only use apps. Ordinary Edge tabs require the connector. Clearing the editor alone does not save a message. Missing author markers or changing page layouts can cause missed entries. A visible submission cannot prove delivery. Check important entries against the original. [Setup guide in Chinese](docs/本机试用.md)
 
 ## Where AI fits
 

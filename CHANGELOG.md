@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 · 2026-12-12
+
+- Use the app name directly, mark browser entries as web and show only sources present in the current review period.
+- Collapse optional Edge setup and show only authorized sites. Stored identifiers and permissions are unchanged.
+- Require a new matching user message after a send gesture. Skip ambiguous submissions, manual draft edits and expired matches.
+
 ## 0.6.0 · 2026-12-12
 
 First downloadable Apple silicon preview. The app uses an ad hoc signature and has not been notarized.

@@ -2,9 +2,9 @@
 
 **当你对 AI 说「好的，继续干吧」，你同意的究竟是什么？**
 
-[下载 Mac 预览版 0.6.0](https://github.com/ramey502/ownreason/releases/download/v0.6.0/OwnReason-0.6.0-macOS-arm64.zip) · [安装与接入](docs/本机试用.md) · [English](README.md)
+[下载 Mac 预览版 0.6.1](https://github.com/ramey502/ownreason/releases/download/v0.6.1/OwnReason-0.6.1-macOS-arm64.zip) · [安装与接入](docs/本机试用.md) · [English](README.md)
 
-适用于 Apple 芯片 Mac，目标系统 macOS 13 及以上。界面为简体中文。下载包使用本地临时签名，未经 Apple 公证，macOS 可能阻止启动。[发布页](https://github.com/ramey502/ownreason/releases/tag/v0.6.0)提供 SHA-256 校验文件，也可以从源码构建。
+适用于 Apple 芯片 Mac，目标系统 macOS 13 及以上。界面为简体中文。下载包使用本地临时签名，未经 Apple 公证，macOS 可能阻止启动。[发布页](https://github.com/ramey502/ownreason/releases/tag/v0.6.1)提供 SHA-256 校验文件，也可以从源码构建。
 
 ## 为什么做主见
 
@@ -32,7 +32,9 @@
 
 打开应用，点「记下一个决定」，写一句选择和理由。无需注册、联网或安装扩展。切换「日」和「周」看同一份记录，展开后可以搜索、按来源筛选或删除。
 
-想自动收录，在「设置」里只开启自己需要的工具。Edge 网页需要同包的连接器，Codex 使用 UserPromptSubmit Hook，独立 Mac 客户端使用辅助功能，仍在试验中。网页和客户端更新可能导致漏记。[查看支持范围与接入步骤](docs/本机试用.md)
+想自动收录，在「设置」里只开启自己需要的工具。Codex 使用 UserPromptSubmit Hook，独立应用的辅助功能识别仍在试验中。
+
+平时在 Edge 里聊天，需要同包的扩展。展开「网页收录」后按网站授权。扩展会核对新出现的本人消息，单独清空输入框不会收录。网页缺少作者标记或改版时可能漏记。只用应用时可跳过这一步。[查看支持范围与接入步骤](docs/本机试用.md)
 
 ## AI 在这里做什么
 
