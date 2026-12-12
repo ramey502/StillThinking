@@ -16,6 +16,8 @@ sh mac/test-review.sh
 
 For full integration testing, install Microsoft Edge in /Applications. Run `npm run mac:test`, then `npm run mac:test-window`. The browser test uses a temporary profile, synthetic pages, temporary keys and a disposable journal. A test wrapper drops a receipt after commit to check retry behavior. The native fixture briefly opens its own AppKit window. These checks cannot certify a third-party client's current layout.
 
+To reproduce the no-extension comparison, run `node tests/edge-accessibility.mjs` with Edge installed. It uses a fresh profile, no extensions and synthetic HTML on a blank page. DOM-only author attributes can produce identical accessible roles, names and values for a user message and a reply. Explicit accessibility labels distinguish the positive control. This test does not inspect a signed-in profile or establish which labels a particular production site exposes.
+
 ## Pull requests
 
 - Use synthetic text and redact screenshots. Never include personal conversations, local paths, recovery keys, cookies or AI account information.

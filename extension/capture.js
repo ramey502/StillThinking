@@ -67,58 +67,77 @@
       return button.top >= editor.top - 48 && button.bottom <= editor.bottom + 140 &&
         button.left >= editor.left - 32 && button.right <= editor.right + 128;
     }
-    return !otherControl.test(label) && !label && commonComposer(control, input) ? 'unlabelled' : false;
+    return !otherControl.test(label) && !label && commonComposer(control, input);
   }
 
+  // Generic message containers may also belong to the assistant.
+  const outgoing = '[data-message-author-role="user"], [data-role="user"], [data-testid*="send_message"], [data-testid*="user_message"], [data-testid="user-message"], .user-message, .message-item.user, .bubble-user, .user-message-item__text-content';
   function userEcho(text, start) {
-    return [...document.querySelectorAll('[data-message-author-role="user"], [data-role="user"], [data-testid*="send_message"], [data-testid*="user_message"], .ds-message, [data-testid="user-message"], .user-message, .message-item.user, .bubble-user, .user-message-item__text-content')]
-      .some(element => !start.has(element) && shown(element) && element.textContent?.trim() === text);
+    return [...document.querySelectorAll(outgoing)].some(element =>
+      !start.has(element) && shown(element) &&
+      !element.closest('[data-message-author-role="assistant"],[data-role="assistant"],[contenteditable="true"],button,[role="button"]') &&
+      element.textContent?.trim() === text);
   }
 
-  function attempt(editor, requireEcho = false) {
-    if (!active || pending || !sourceForPage(location.href)) return;
+  function attempt(editor) {
+    const source = sourceForPage(location.href);
+    if (!active || pending || !source) return;
     const text = value(editor);
     if (!text || text.length > 20_000) return;
-    const knownMessages = new Set(document.querySelectorAll('[data-message-author-role="user"], [data-role="user"], [data-testid*="send_message"], [data-testid*="user_message"], .ds-message, [data-testid="user-message"], .user-message, .message-item.user, .bubble-user, .user-message-item__text-content'));
+    const path = location.pathname;
+    const knownMessages = new Set(document.querySelectorAll(outgoing));
     const time = new Date().toISOString();
     const expiry = Date.now() + 5000;
+    const stop = () => {
+      if (pending !== stop) return;
+      clearInterval(timer);
+      observer.disconnect();
+      pending = null;
+    };
     const confirm = () => {
-      if (pending !== timer) return;
-      const current = editor.isConnected ? editor : currentEditor();
-      const echoed = userEcho(text, knownMessages);
-      const confirmed = current && !value(current) && (!requireEcho || echoed);
-      if (!active || Date.now() >= expiry || confirmed || echoed) {
-        clearInterval(timer);
-        observer.disconnect();
-        pending = null;
-      }
-      if (!active || (!confirmed && !echoed)) return;
+      if (pending !== stop) return;
+      if (!active || Date.now() >= expiry || sourceForPage(location.href) !== source) return stop();
+      // A first send may assign a permanent URL to a new conversation.
+      // A switch between existing threads must never confirm the previous draft.
+      const moved = location.pathname !== path;
+      if (moved && !/^\/(?:a\/chat|chat|new|c|conversation)?\/?$/.test(path)) return stop();
+      // A cleared draft is not evidence of sending, even immediately after Enter.
+      if (!userEcho(text, knownMessages)) return;
+      stop();
       chrome.runtime.sendMessage({ type: 'record', entry: {
         id: crypto.randomUUID(), text, time, session: sessions(),
       } }).catch(() => {});
     };
     const observer = new MutationObserver(confirm);
     const timer = setInterval(confirm, 100);
-    pending = timer;
+    pending = stop;
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     queueMicrotask(confirm);
   }
+
+  document.addEventListener('beforeinput', event => {
+    if (pending && event.isTrusted) pending();
+  }, true);
+  window.addEventListener('pagehide', () => pending?.());
 
   document.addEventListener('keydown', event => {
     if (!event.isTrusted || event.defaultPrevented || event.key !== 'Enter' || event.shiftKey || event.altKey ||
         event.ctrlKey || event.metaKey || event.isComposing || event.keyCode === 229 || event.repeat) return;
     const editor = event.target instanceof Element && event.target.closest(editors);
-    if (composer(editor)) attempt(editor);
+    if (composer(editor)) {
+      pending?.();
+      attempt(editor);
+    }
   }, true);
 
   document.addEventListener('click', event => {
     if (!active || !event.isTrusted || !(event.target instanceof Element)) return;
+    pending?.();
     const control = event.target.closest(controlSelector);
     if (!control) return;
     const editor = currentEditor();
     if (!editor) return;
-    const send = isSend(control, editor);
-    if (send) attempt(editor, send === 'unlabelled');
+    if (isSend(control, editor)) attempt(editor);
   }, true);
 
   async function updateStatus() {

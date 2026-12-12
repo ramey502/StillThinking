@@ -206,6 +206,20 @@ try {
     }
     console.log("pages loaded"); await wait(1400);
     assert.equal(await popup.ui("document.querySelectorAll('.site').length"),cases.length);
+    const first = pages[0];
+    await first.ui(`globalThis.normalSend = send; send = () => {
+      const p=document.createElement('p');
+      p.dataset.role='assistant';
+      p.className='ds-message';
+      p.textContent=field.value;
+      document.querySelector('section').append(p);
+      field.value='';
+    }`);
+    await capture(first,'清空后出现同文助手回复');
+    await wait(500);
+    assert.equal((await ask('records')).records.length,0);
+    await first.ui('send = globalThis.normalSend');
+    console.log('Clear and identical assistant response ignored');
     await capture(pages[0],'浏览器历史');
     await wait(1200);
     assert.equal((await ask('records')).records.length,1);
