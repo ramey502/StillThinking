@@ -2,100 +2,121 @@ import SwiftUI
 
 struct ReviewView: View {
     @ObservedObject var model: Model
-    let weekly: Bool
+    @State private var expanded = false
+    @State private var details = false
+    @State private var analysis: AnalysisPreview?
     private func shift(_ value:Int) {
-        model.day = Calendar.current.date(byAdding:.day,value:value * (weekly ? 7 : 1),to:model.day) ?? model.day
+        model.day = Calendar.current.date(byAdding:.day,value:value * (model.weekly ? 7 : 1),to:model.day) ?? model.day
     }
+
     var body: some View {
-        let report = ReviewPeriod(model.state.entries,day:model.day,weekly:weekly)
-        VStack(alignment:.leading,spacing:0) {
-            HStack(spacing:10) {
+        let report = ReviewPeriod(model.state.entries,day:model.day,weekly:model.weekly)
+        VStack(spacing:0) {
+            HStack(spacing:12) {
+                Picker("回顾范围",selection:$model.weekly) {
+                    Text("日").tag(false)
+                    Text("周").tag(true)
+                }.labelsHidden().pickerStyle(.segmented).frame(width:96)
                 Button { shift(-1) } label: { Image(systemName:"chevron.left") }.help("上一期")
                 DatePicker("日期",selection:$model.day,displayedComponents:.date).labelsHidden()
                 Button { shift(1) } label: { Image(systemName:"chevron.right") }.help("下一期")
-                Button(weekly ? "本周" : "今天") { model.day = Date() }
+                Button(model.weekly ? "本周" : "今天") { model.day = Date() }
                 Spacer()
-                Button { model.editor = ReviewDraft(day:model.day) } label: {
-                    Label("记下一个决定",systemImage:"square.and.pencil")
-                }.buttonStyle(.borderedProminent)
-            }.padding(20)
+                Button("记下一个决定") { model.editor = ReviewDraft(day:model.day) }.buttonStyle(.borderedProminent)
+            }.padding(.horizontal,30).padding(.vertical,18)
             Divider()
             ScrollView {
-                LazyVStack(alignment:.leading,spacing:18) {
-                    if weekly {
+                VStack(alignment:.leading,spacing:22) {
+                    if model.weekly {
                         Text("\(report.start.formatted(.dateTime.month().day())) — \(report.days.last!.formatted(.dateTime.month().day()))")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .foregroundStyle(.secondary)
                     }
-                    Text(weekly ? "这一周，哪些决定值得再看？" : report.prompt)
-                        .font(.system(size:21,weight:.semibold,design:.serif)).lineSpacing(4)
-                    if report.entries.isEmpty {
-                        Text(weekly ? "这一周还没有记录。选择其他日期，或从一条手记开始。" : "可以直接写下选择和理由。想自动收录时，再去「来源」选择工具。")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("共 \(report.entries.count) 条　已标记 \(report.marked) 条　写下理由 \(report.reasons.count) 条")
-                            .foregroundStyle(.secondary)
-                        HStack(spacing:12) {
-                            ForEach(Array(Judgment.allCases.dropFirst()),id:\.self) { kind in
-                                VStack(alignment:.leading,spacing:6) {
-                                    Text(kind.title).font(.callout)
-                                    Text("\(report.count(kind))").font(.system(size:25,weight:.medium,design:.rounded)).monospacedDigit()
-                                }.frame(maxWidth:.infinity,alignment:.leading)
+                    Text(report.headline).font(.system(size:24,weight:.semibold,design:.serif))
+                        .fixedSize(horizontal:false,vertical:true)
+                    if let entry = report.focus {
+                        VStack(alignment:.leading,spacing:10) {
+                            Text("\(labels[entry.source] ?? entry.source)　\(entry.date.formatted(.dateTime.month().day().hour().minute()))")
+                                .font(.callout).foregroundStyle(.secondary)
+                            Text(entry.text).font(.title3).lineSpacing(5).lineLimit(4).textSelection(.enabled)
+                            if let note = entry.reflection?.note, !note.isEmpty {
+                                Text(note).lineLimit(2).foregroundStyle(.secondary).textSelection(.enabled)
                             }
-                        }.padding(16).background(Color.secondary.opacity(0.07),in:RoundedRectangle(cornerRadius:10))
-                        Text("这些分类由你亲自标记。短回复只能提示回看，不能说明当时是否思考。")
-                            .font(.caption).foregroundStyle(.secondary)
-                        if weekly { week(report) }
-                        if report.count(.revisit) > 0 {
-                            group("还想再看",report.entries.filter { $0.judgment == .revisit })
+                        }.padding(.leading,18).overlay(alignment:.leading) {
+                            Rectangle().fill(Color.accentColor.opacity(0.6)).frame(width:3)
                         }
-                        if !report.approvals.isEmpty {
-                            group("简短确认 · 还没标记",report.approvals)
+                        HStack(spacing:18) {
+                            Text(report.prompt).font(.headline)
+                            Spacer()
+                            Button("回看这条") { edit(entry) }
                         }
-                        let other = report.entries.filter { $0.judgment != .revisit && !$0.isShortApproval }
-                        if !other.isEmpty {
-                            group(weekly ? "这一周的其他记录" : "当天的其他记录",other)
+                        Divider()
+                        HStack {
+                            Button(expanded ? "收起记录" : "查看全部 \(report.entries.count) 条记录") {
+                                expanded.toggle()
+                            }.buttonStyle(.link)
+                            Spacer()
+                            if model.weekly {
+                                Button(details ? "收起统计" : "查看统计") { details.toggle() }.buttonStyle(.link)
+                                Button("请千问复盘…") { analysis = AnalysisPreview(summary:report.summary) }
+                            }
                         }
+                        if model.weekly && details {
+                            VStack(alignment:.leading,spacing:9) {
+                                Text(report.summary).lineSpacing(5)
+                                Text("按常见句式粗分，无法判断的留空。数字只反映已收录的文字。").font(.callout).foregroundStyle(.secondary)
+                            }
+                        }
+                        if expanded { records(report) }
+                    } else {
+                        Text("可以先写下一个决定和理由，也可以在设置里选择要收录的工具。").foregroundStyle(.secondary)
+                        Button("打开设置") { model.showSettings = true }
                     }
-                }.padding(24).frame(maxWidth:.infinity,alignment:.leading)
-            }
+                }.padding(.vertical,32).padding(.horizontal,42)
+                .frame(maxWidth:850,alignment:.leading).frame(maxWidth:.infinity)
+            }.id(report.start)
         }
+        .onChange(of:model.weekly) { _ in reset() }
+        .onChange(of:model.day) { _ in reset() }
+        .sheet(item:$analysis) { preview in AnalysisSheet(preview:preview) }
     }
-    @ViewBuilder private func week(_ report: ReviewPeriod) -> some View {
-        HStack(alignment:.top) {
-            ForEach(report.days,id:\.self) { day in
-                let rows=report.entries.filter { report.calendar.isDate($0.date,inSameDayAs:day) }
-                Button {
-                    model.day=day
-                    model.section="每日回顾"
-                } label: {
-                    VStack(spacing:7) {
-                        Text(day.formatted(.dateTime.weekday(.abbreviated))).font(.caption)
-                        Text("\(rows.count)").font(.headline)
-                        Text("已标 \(rows.filter { $0.judgment != .unmarked }.count)").font(.caption2)
-                    }.frame(maxWidth:.infinity)
-                }.buttonStyle(.plain).help("查看当天")
-            }
-        }.padding(.vertical,4)
-        let last = report.previous.filter { !($0.reflection?.note ?? "").isEmpty }.count
-        Text(report.previous.isEmpty ? "上一周没有记录。" : "上一周共 \(report.previous.count) 条，其中 \(last) 条写下了理由。")
-            .font(.callout).foregroundStyle(.secondary)
+
+    private func reset() {
+        model.query = ""
+        model.filter = ""
+        details = false
     }
-    @ViewBuilder private func group(_ title:String,_ rows:[Entry]) -> some View {
-        Text(title).font(.headline).padding(.top,5)
-        ForEach(rows,id:\.timeKey) { item in
-            VStack(alignment:.leading,spacing:8) {
+
+    private func edit(_ item:Entry) {
+        model.editor = ReviewDraft(item,day:item.date)
+    }
+
+    @ViewBuilder private func records(_ report:ReviewPeriod) -> some View {
+        let rows = report.entries.filter { item in
+            (model.filter.isEmpty || model.filter == item.source)
+            && (model.query.isEmpty || item.text.localizedCaseInsensitiveContains(model.query)
+                || item.reflection?.note.localizedCaseInsensitiveContains(model.query) == true)
+        }
+        HStack {
+            TextField("搜索原话或理由",text:$model.query).textFieldStyle(.roundedBorder)
+            Picker("来源",selection:$model.filter) {
+                Text("全部来源").tag("")
+                ForEach(labels.keys.sorted(),id:\.self) { name in Text(labels[name] ?? "").tag(name) }
+            }.labelsHidden().frame(width:155)
+        }
+        if rows.isEmpty { Text("没有匹配的记录").foregroundStyle(.secondary) }
+        LazyVStack(alignment:.leading,spacing:14) {
+            ForEach(rows,id:\.timeKey) { item in
                 Divider()
                 HStack {
                     Text(item.date.formatted(.dateTime.month().day().hour().minute())).foregroundStyle(.secondary)
-                    Text(labels[item.source] ?? item.source).fontWeight(.medium)
+                    Text(labels[item.source] ?? item.source)
                     Spacer()
-                    Button(item.judgment == .unmarked ? "回看" : item.judgment.title) {
-                        model.editor=ReviewDraft(item,day:item.date)
-                    }
-                }.font(.callout)
-                Text(item.text).lineLimit(4).lineSpacing(3).textSelection(.enabled)
-                if let note=item.reflection?.note, !note.isEmpty {
-                    Text("我的理由　\(note)").foregroundStyle(.secondary).textSelection(.enabled)
+                    Button(item.judgment == .unmarked ? "回看" : item.judgment.title) { edit(item) }
+                    Button("删除") { model.removal = item }.buttonStyle(.borderless)
+                }
+                Text(item.text).textSelection(.enabled).lineSpacing(3)
+                if let note = item.reflection?.note, !note.isEmpty {
+                    Text(note).foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }
         }

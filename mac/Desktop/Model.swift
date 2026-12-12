@@ -86,7 +86,8 @@ struct Snapshot: Decodable {
     @Published var ready = false
     @Published var day = Date()
     @Published var filter = ""
-    @Published var section: String? = "每日回顾"
+    @Published var weekly = false
+    @Published var showSettings = false
     @Published var decision = ""
     @Published var reason = ""
     @Published var reviewError = ""

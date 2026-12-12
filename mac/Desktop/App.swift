@@ -29,110 +29,57 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
 
 struct Journal: View {
     @ObservedObject var model: Model
-    private var visible: [Entry] {
-        model.state.entries.filter { item in
-            Calendar.current.isDate(model.day, inSameDayAs:item.date)
-            && (model.filter.isEmpty || model.filter == item.source)
-            && (model.query.isEmpty || item.text.localizedCaseInsensitiveContains(model.query))
-        }.sorted { $0.time > $1.time }
-    }
+    @State private var pane = 0
     var body: some View {
-        NavigationSplitView {
-            List(selection:$model.section) {
-                Label("每日回顾", systemImage:"sun.max").tag("每日回顾")
-                Label("每周报告", systemImage:"calendar").tag("每周报告")
-                Label("记录", systemImage:"text.alignleft").tag("记录")
-                Label("来源", systemImage:"link").tag("来源")
-                Label("数据与设置", systemImage:"gearshape").tag("数据与设置")
-            }.safeAreaInset(edge:.bottom) {
-                VStack(alignment:.leading,spacing:10) {
-                    Text("OwnReason · 主见").font(.headline)
-                    Label("仅保存在本机",systemImage:"lock").foregroundStyle(.secondary).font(.caption)
-                    Button(model.state.paused ? "恢复收录":"暂停收录") {
-                        model.toggle("paused", !model.state.paused)
-                    }.disabled(!model.ready)
-                }.padding()
-            }.navigationSplitViewColumnWidth(min:150,ideal:170,max:230)
-        } detail: {
-            VStack(alignment:.leading,spacing:0) {
-                if !model.error.isEmpty {
-                    HStack {
-                        Text(model.error)
-                        Spacer()
-                        if model.ready { Button("知道了") { model.error = "" } }
-                    }.padding(12).background(Color.orange.opacity(0.12))
-                }
-                if model.state.paused {
-                    Text("已暂停所有来源").foregroundStyle(.secondary).padding(.horizontal,24).padding(.top,8)
-                }
-                if model.section == "每日回顾" { ReviewView(model:model,weekly:false) }
-                else if model.section == "每周报告" { ReviewView(model:model,weekly:true) }
-                else if model.section == "来源" { connections }
-                else if model.section == "数据与设置" { settings }
-                else { timeline }
-            }.disabled(!model.ready).navigationTitle(model.section ?? "OwnReason")
+        VStack(spacing:0) {
+            if !model.error.isEmpty && !model.showSettings { message }
+            ReviewView(model:model).disabled(!model.ready)
+        }
+        .navigationTitle("OwnReason")
+        .toolbar {
+            ToolbarItemGroup(placement:.primaryAction) {
+                Button(model.state.paused ? "恢复收录" : "暂停收录") {
+                    model.toggle("paused", !model.state.paused)
+                }.disabled(!model.ready)
+                Button("设置") { model.showSettings = true }.keyboardShortcut(",").disabled(!model.ready)
+            }
+        }
+        .sheet(isPresented:$model.showSettings) {
+            VStack(spacing:0) {
+                HStack {
+                    Picker("设置",selection:$pane) {
+                        Text("收录来源").tag(0)
+                        Text("数据与启动").tag(1)
+                    }.labelsHidden().pickerStyle(.segmented).frame(width:240)
+                    Spacer()
+                    Button("完成") { model.showSettings = false }.keyboardShortcut(.cancelAction)
+                }.padding(18)
+                if !model.error.isEmpty { message }
+                if pane == 0 { connections } else { settings }
+            }.frame(width:610,height:510)
+            .alert("撤销这份浏览器授权？",isPresented:Binding(get:{model.revoke != nil},set:{if !$0 { model.revoke = nil }}),presenting:model.revoke) { device in
+                Button("撤销",role:.destructive) { model.change(["op":"revoke","pk":device.pk]) }
+                Button("取消",role:.cancel) {}
+            } message: { _ in Text("已有记录保留。重新连接需要在这台 Mac 上确认。") }
         }
         .sheet(item:$model.editor) { draft in ReviewEditor(model:model,draft:draft) }
         .alert("删除这条记录及其理由？",isPresented:Binding(get:{model.removal != nil},set:{if !$0 { model.removal = nil }}),presenting:model.removal) { item in
             Button("删除",role:.destructive) { model.change(["op":"delete","id":item.id,"source":item.source]) }
             Button("取消",role:.cancel) {}
         }
-        .alert("撤销这份浏览器授权？",isPresented:Binding(get:{model.revoke != nil},set:{if !$0 { model.revoke = nil }}),presenting:model.revoke) { device in
-            Button("撤销",role:.destructive) { model.change(["op":"revoke","pk":device.pk]) }
-            Button("取消",role:.cancel) {}
-        } message: { _ in Text("已有记录保留。重新连接需要在这台 Mac 上确认。") }
     }
 
-    private var timeline: some View {
-        let rows = visible
-        return VStack(alignment:.leading,spacing:16) {
-            HStack {
-                DatePicker("日期",selection:$model.day,displayedComponents:.date).labelsHidden()
-                Button("今天") { model.day = Date() }
-                Spacer()
-                Picker("来源",selection:$model.filter) {
-                    Text("全部来源").tag("")
-                    ForEach(labels.keys.sorted(),id:\.self) { name in Text(labels[name] ?? "").tag(name) }
-                }.labelsHidden().frame(width:120)
-            }
-            TextField("搜索当天的文字",text:$model.query).textFieldStyle(.roundedBorder)
-            if rows.isEmpty {
-                Spacer()
-                VStack(spacing:12) {
-                    Image(systemName:"text.line.first.and.arrowtriangle.forward").font(.system(size:28)).foregroundStyle(brand)
-                    Text(model.query.isEmpty ? "这一天还没有记录" : "没有匹配的文字").font(.title3)
-                    if model.state.devices.isEmpty && !model.state.codex {
-                        Text("在「来源」里选择要收录的应用，之后发送的文字会出现在这里。").foregroundStyle(.secondary)
-                        Button("设置收录来源") { model.section = "来源" }.buttonStyle(.borderedProminent)
-                    }
-                }.frame(maxWidth:.infinity)
-                Spacer()
-            } else {
-                Text("\(rows.count) 条记录").font(.caption).foregroundStyle(.secondary)
-                ScrollView {
-                    LazyVStack(alignment:.leading,spacing:14) {
-                        ForEach(rows,id:\.timeKey) { item in
-                            Divider()
-                            HStack(alignment:.firstTextBaseline,spacing:16) {
-                                Text(item.date,style:.time).monospacedDigit().foregroundStyle(.secondary)
-                                VStack(alignment:.leading,spacing:6) {
-                                    Text(labels[item.source] ?? "").font(.headline).foregroundStyle(brand)
-                                    Text(item.text).textSelection(.enabled).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
-                                }
-                                Spacer()
-                                Button { model.removal = item } label:{Image(systemName:"trash")}.buttonStyle(.borderless).help("删除")
-                            }
-                        }
-                    }
-                }
-            }
-        }.padding(24)
+    private var message: some View {
+        HStack {
+            Text(model.error)
+            Spacer()
+            if model.ready { Button("知道了") { model.error = "" } }
+        }.padding(12).background(Color.orange.opacity(0.12))
     }
 
     private var connections: some View {
         Form {
-            NativeSettings(native:model.native)
-            Section("网页连接器 · 可选") {
+            Section("Edge 网页") {
                 Text("只有收录 Edge 标签页时才需要扩展。在扩展中选好网站后，点「连接这台 Mac」并核对号码。")
                 Button(model.connected ? "重新安装 Edge 连接器" : "安装 Edge 连接器") { model.register() }
                 ForEach(model.state.devices,id:\.pk) { device in
@@ -147,32 +94,37 @@ struct Journal: View {
                     }
                 }
             }
-            Section {
-                ForEach(webIDs, id: \.self) { source in
-                    let approved = model.state.devices.contains { $0.scope.contains(source) }
-                    let blocked = model.state.blocked.contains(source)
-                    HStack {
-                        Text(labels[source] ?? source)
-                        Spacer()
-                        Text(!approved ? "请在扩展授权" : blocked ? "已在 Mac 关闭" : "已允许")
-                            .font(.caption).foregroundStyle(.secondary)
-                        Toggle(labels[source] ?? source, isOn:Binding(
-                            get:{ approved && !blocked },
-                            set:{ model.change(["op":"site", "source":source, "enabled":$0]) }
-                        )).labelsHidden().toggleStyle(.switch).disabled(!approved)
+            if !model.state.devices.isEmpty {
+                Section {
+                    ForEach(webIDs, id: \.self) { source in
+                        let approved = model.state.devices.contains { $0.scope.contains(source) }
+                        let blocked = model.state.blocked.contains(source)
+                        HStack {
+                            Text(labels[source] ?? source)
+                            Spacer()
+                            Text(!approved ? "请在扩展授权" : blocked ? "已在 Mac 关闭" : "已允许")
+                                .font(.caption).foregroundStyle(.secondary)
+                            Toggle(labels[source] ?? source, isOn:Binding(
+                                get:{ approved && !blocked },
+                                set:{ model.change(["op":"site", "source":source, "enabled":$0]) }
+                            )).labelsHidden().toggleStyle(.switch).disabled(!approved)
+                        }
                     }
-                }
-            } header: { Text("网页应用") }
-            footer: { Text("先在 Edge 里选择网站并连接。这里可以单独停止接收某个网站的文字，适用于这台 Mac 上所有已连接的浏览器。") }
+                } header: { Text("网页应用") }
+                footer: { Text("先在 Edge 里选择网站并连接。这里可以单独停止接收某个网站的文字，适用于这台 Mac 上所有已连接的浏览器。") }
+            }
             Section("Codex") {
                 Toggle("只接收我提交的文字",isOn:Binding(get:{model.state.codex},set:{model.toggle("codex",$0)}))
-                Text("需要在 Codex 中启用 UserPromptSubmit Hook，并审查其权限。以下配置可合并到现有 hooks.json。").foregroundStyle(.secondary)
-                Text(hook).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
-                Button("复制配置") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(hook,forType:.string)
+                if model.state.codex {
+                    Text("需要在 Codex 中启用 UserPromptSubmit Hook，并审查其权限。以下配置可合并到现有 hooks.json。").foregroundStyle(.secondary)
+                    Text(hook).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
+                    Button("复制配置") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(hook,forType:.string)
+                    }
                 }
             }
+            NativeSettings(native:model.native)
         }.formStyle(.grouped)
     }
 
@@ -207,7 +159,7 @@ extension Entry { var timeKey: String { source + ":" + id } }
 private struct NativeSettings: View {
     @ObservedObject var native:DesktopSources
     var body: some View {
-        Section("独立 Mac 客户端 · 试用") {
+        Section("Mac 客户端（试验功能）") {
             Text("只检查所选应用的前台对话。须能辨认发送后的本人消息，无法确认时跳过。各客户端版本需要分别验证。").foregroundStyle(.secondary)
             if !native.access {
                 Button("打开系统辅助功能设置") { native.requestAccess() }

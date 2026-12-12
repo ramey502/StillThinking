@@ -31,7 +31,7 @@ function sendNative(message) {
       void chrome.runtime.lastError;
       cleanup();
       channel = null;
-      reject(new Error('未找到 OwnReason。请先打开 Mac 上的 OwnReason，在「来源」里安装 Edge 连接器。'));
+      reject(new Error('未找到 OwnReason。请先打开 Mac 上的 OwnReason，在「设置」的「收录来源」里安装 Edge 连接器。'));
     }
     function receive(value) {
       cleanup();
