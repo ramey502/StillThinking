@@ -7,9 +7,15 @@
   const excluded = '[role="search"], [role="dialog"], [aria-modal="true"], form[role="search"], [data-message-author-role], [data-testid="user-message"]';
   function composer(el) {
     if (!el || !shown(el) || el.closest(excluded)) return false;
-    const hint = ['aria-label','placeholder','data-placeholder','name','id','autocomplete'].map(k => el.getAttribute(k) || '').join(' ');
-    if (/search|filter|feedback|password|login|one-time-code|email|rename|title|搜索|查找|反馈|密码|验证码|名称|标题|邮箱/i.test(hint)) return false;
     const src = sourceForPage(location.href);
+    // DeepSeek's chat textarea also has name="search". Ignore just this
+    // attribute on the known composer, keeping every other search guard.
+    const deepSeekChat = src === 'deepseek' && el.matches('textarea[name="search"]') &&
+      /^(?:给\s*DeepSeek\s*发送消息|Message DeepSeek)$/i.test(el.placeholder.trim());
+    const hint = ['aria-label','placeholder','data-placeholder','name','id','autocomplete']
+      .filter(k => k !== 'name' || !deepSeekChat)
+      .map(k => el.getAttribute(k) || '').join(' ');
+    if (/search|filter|feedback|password|login|one-time-code|email|rename|title|搜索|查找|反馈|密码|验证码|名称|标题|邮箱/i.test(hint)) return false;
     if (src === 'chatgpt') return el.matches('#prompt-textarea, [data-testid="prompt-textarea"]');
     if (src === 'claude') return el.matches('.ProseMirror, [data-testid="chat-input"]');
     if (src === 'zhipu') return !!el.closest('.chat-textarea,.input-area,.chat-input,.chat-input-box');
@@ -72,10 +78,16 @@
 
   // Generic message containers may also belong to the assistant.
   const outgoing = '[data-message-author-role="user"], [data-role="user"], [data-testid*="send_message"], [data-testid*="user_message"], [data-testid="user-message"], .user-message, .message-item.user, .bubble-user, .user-message-item__text-content';
-  function userEcho(text, start) {
-    return [...document.querySelectorAll(outgoing)].some(element =>
+  function outgoingSelector(source) {
+    // DeepSeek uses ds-message for both authors. Only match the user's
+    // collapsible body, never a general message, markdown or assistant block.
+    if (source !== 'deepseek') return outgoing;
+    return outgoing + ', .ds-virtual-list-visible-items [data-virtual-list-item-key] > .ds-message:not(:has(.ds-assistant-message-main-content, .ds-markdown)) > div > .ds-collapsible-text';
+  }
+  function userEcho(text, start, selector) {
+    return [...document.querySelectorAll(selector)].some(element =>
       !start.has(element) && shown(element) &&
-      !element.closest('[data-message-author-role="assistant"],[data-role="assistant"],[contenteditable="true"],button,[role="button"]') &&
+      !element.closest('.ds-assistant-message-main-content,.ds-markdown,[data-message-author-role="assistant"],[data-role="assistant"],[contenteditable="true"],button,[role="button"]') &&
       element.textContent?.trim() === text);
   }
 
@@ -85,7 +97,8 @@
     const text = value(editor);
     if (!text || text.length > 20_000) return;
     const path = location.pathname;
-    const knownMessages = new Set(document.querySelectorAll(outgoing));
+    const selector = outgoingSelector(source);
+    const knownMessages = new Set(document.querySelectorAll(selector));
     const time = new Date().toISOString();
     const expiry = Date.now() + 5000;
     const stop = () => {
@@ -102,7 +115,7 @@
       const moved = location.pathname !== path;
       if (moved && !/^\/(?:a\/chat|chat|new|c|conversation)?\/?$/.test(path)) return stop();
       // A cleared draft is not evidence of sending, even immediately after Enter.
-      if (!userEcho(text, knownMessages)) return;
+      if (!userEcho(text, knownMessages, selector)) return;
       stop();
       chrome.runtime.sendMessage({ type: 'record', entry: {
         id: crypto.randomUUID(), text, time, session: sessions(),

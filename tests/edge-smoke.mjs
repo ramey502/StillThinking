@@ -118,6 +118,7 @@ function rpc(method,params={},sessionId) {
 function sample(url) {
   const id = cases.find(([,u])=>new URL(u).origin===new URL(url).origin)[0];
   const editors = {
+    deepseek:'<textarea name="search" placeholder="给 DeepSeek 发送消息 " autocomplete="off"></textarea>',
     chatgpt:'<div contenteditable="true" id="prompt-textarea"></div>',
     claude:'<div class="ProseMirror" contenteditable="true"></div>',
     zhipu:'<div class="chat-textarea"><textarea></textarea></div>',
@@ -133,7 +134,15 @@ function sample(url) {
     function send(){
       const p=document.createElement('p');p.dataset.role='user';
       p.textContent=field.value||field.innerText;
-      document.querySelector('section').append(p);
+      const section = document.querySelector('section');
+      if (location.hostname === 'chat.deepseek.com') {
+        section.className = 'ds-virtual-list-visible-items';
+        const item = document.createElement('div');
+        item.dataset.virtualListItemKey = String(section.children.length);
+        item.innerHTML = '<div class="ds-message"><div><div class="ds-collapsible-text"></div></div></div>';
+        item.querySelector('.ds-collapsible-text').textContent = p.textContent;
+        section.append(item);
+      } else section.append(p);
       if(field.isContentEditable)field.textContent='';else field.value='';
     }
     document.querySelector('#send').onclick=send;
@@ -209,9 +218,10 @@ try {
     const first = pages[0];
     await first.ui(`globalThis.normalSend = send; send = () => {
       const p=document.createElement('p');
-      p.dataset.role='assistant';
-      p.className='ds-message';
-      p.textContent=field.value;
+      document.querySelector('section').className='ds-virtual-list-visible-items';
+      p.dataset.virtualListItemKey='reply';
+      p.innerHTML='<div class="ds-message"><div><div class="ds-collapsible-text"></div></div><div class="ds-markdown ds-assistant-message-main-content"></div></div>';
+      p.querySelector('.ds-collapsible-text').textContent=field.value;
       document.querySelector('section').append(p);
       field.value='';
     }`);
@@ -220,6 +230,11 @@ try {
     assert.equal((await ask('records')).records.length,0);
     await first.ui('send = globalThis.normalSend');
     console.log('Clear and identical assistant response ignored');
+    await first.ui("field.placeholder='Search'");
+    await capture(first, '搜索框里的内容');
+    await wait(500);
+    assert.equal((await ask('records')).records.length,0);
+    await first.ui("field.placeholder='给 DeepSeek 发送消息 '");
     await capture(pages[0],'浏览器历史');
     await wait(1200);
     assert.equal((await ask('records')).records.length,1);
