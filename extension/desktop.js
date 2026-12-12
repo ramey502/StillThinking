@@ -11,6 +11,11 @@ function serial(fn) {
 function sendNative(message) {
   return new Promise((resolve, reject) => {
     if (!channel) {
+      // A running Edge worker may retain its pre-grant runtime API surface.
+      if (typeof chrome.runtime.connectNative !== 'function') {
+        reject(new Error('本机通信尚未生效。请到 edge://extensions 重新加载 OwnReason，刷新对话页，再从扩展中连接。'));
+        return;
+      }
       const next = chrome.runtime.connectNative(host);
       next.onDisconnect.addListener(() => {
         void chrome.runtime.lastError;
