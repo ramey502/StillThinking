@@ -17,6 +17,9 @@ fi
 bin="$app/Contents/MacOS"
 mkdir -p "$bin" "$app/Contents/Resources" "$CLANG_MODULE_CACHE_PATH"
 cargo build --release --features mac-host --manifest-path core/Cargo.toml --locked
+if [ -n "$flag" ]; then
+  node mac/notices.mjs "$app/Contents/Resources/Dependencies.txt"
+fi
 cp mac/Desktop/Info.plist "$app/Contents/"
 cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
 cp "$CARGO_TARGET_DIR/release/bridge" "$bin/"
@@ -29,13 +32,15 @@ for size in 16 32 128 256 512; do
   sips -z "$double" "$double" extension/icons/128.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
+# Remove local archive paths from linker debug symbols before final signing.
+xcrun strip -S -x "$bin/OwnReason" "$bin/bridge"
 codesign --force --sign - "$bin/bridge"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 if [ -n "$flag" ]; then
-  ditto -c -k --keepParent "dist/本机试用" "dist/OwnReason-本机试用-0.5.0.zip"
+  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/OwnReason-0.6.0-macOS-$(uname -m).zip"
 else
-  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.5.0.zip"
+  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.6.0.zip"
 fi
-(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.5.0.zip . -x '*.DS_Store' '_metadata/*')
+(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.6.0.zip . -x '*.DS_Store' '_metadata/*')
 printf '%s\n' "$app"

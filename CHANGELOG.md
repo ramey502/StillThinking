@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 · 2026-12-12
+
+First downloadable Apple silicon preview. The app uses an ad hoc signature and has not been notarized.
+
+- Switch between day and week on one page. Search the original text and reasons in the same place.
+- Start with one message and a question. Open statistics and source filters when needed.
+- Manage capture and backups from Settings. Existing local storage and connector identities are unchanged.
+- Optionally preview and send two weeks of counts to Qwen with your own key. Local review remains the default.
+
 ## 0.5.0 · 2026-12-12
 
 First public source preview of OwnReason (主见).
