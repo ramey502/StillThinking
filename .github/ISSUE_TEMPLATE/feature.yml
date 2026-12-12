@@ -1,0 +1,13 @@
+name: Feature request
+description: Suggest a change to the journal or a connector
+body:
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What would this help you decide or remember?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What data or permissions would be needed?

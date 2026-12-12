@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+export MACOSX_DEPLOYMENT_TARGET=13.0
+export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$PWD/.build/rust"}
+export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/.build/module-cache}"
+app="$PWD/dist/OwnReason.app"
+unset ZHIDUO_DEV_ORIGIN
+flag=""
+if [ "${1:-}" = "--local" ]; then
+  export ZHIDUO_DEV_ORIGIN="chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/"
+  node mac/local-edge.mjs
+  cp docs/本机试用.md "dist/本机试用/使用说明.md"
+  flag="-DLOCAL_EDGE"
+  app="$PWD/dist/本机试用/OwnReason.app"
+fi
+bin="$app/Contents/MacOS"
+mkdir -p "$bin" "$app/Contents/Resources" "$CLANG_MODULE_CACHE_PATH"
+cargo build --release --features mac-host --manifest-path core/Cargo.toml --locked
+cp mac/Desktop/Info.plist "$app/Contents/"
+cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
+cp "$CARGO_TARGET_DIR/release/bridge" "$bin/"
+xcrun swiftc $flag -O -parse-as-library -target "$(uname -m)-apple-macos13.0" mac/Desktop/*.swift "$CARGO_TARGET_DIR/release/libownreason.a" -framework Security -framework CoreFoundation -o "$bin/OwnReason"
+icons="$PWD/.build/AppIcon.iconset"
+mkdir -p "$icons"
+for size in 16 32 128 256 512; do
+  sips -z "$size" "$size" extension/icons/128.png --out "$icons/icon_${size}x${size}.png" >/dev/null
+  double=$((size * 2))
+  sips -z "$double" "$double" extension/icons/128.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
+codesign --force --sign - "$bin/bridge"
+codesign --force --sign - "$app"
+codesign --verify --deep --strict "$app"
+if [ -n "$flag" ]; then
+  ditto -c -k --keepParent "dist/本机试用" "dist/OwnReason-本机试用-0.5.0.zip"
+else
+  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.5.0.zip"
+fi
+(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.5.0.zip . -x '*.DS_Store' '_metadata/*')
+printf '%s\n' "$app"

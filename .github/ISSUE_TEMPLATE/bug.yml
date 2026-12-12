@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a problem using synthetic data
+body:
+  - type: markdown
+    attributes:
+      value: Do not include real messages, credentials, local paths or account details. Report vulnerabilities privately.
+  - type: input
+    id: environment
+    attributes:
+      label: OwnReason version, macOS version and connector
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps using a made-up example
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true

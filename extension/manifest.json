@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extensionName__",
+  "description": "__MSG_extensionDescription__",
+  "version": "0.5.0",
+  "default_locale": "zh_CN",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "permissions": [
+    "storage",
+    "scripting",
+    "alarms"
+  ],
+  "optional_permissions": [
+    "nativeMessaging"
+  ],
+  "optional_host_permissions": [
+    "https://chat.deepseek.com/*",
+    "https://www.doubao.com/*",
+    "https://chatgpt.com/*",
+    "https://claude.ai/*",
+    "https://chatglm.cn/*",
+    "https://www.kimi.com/*",
+    "https://www.qianwen.com/*",
+    "https://yuanbao.tencent.com/*",
+    "https://zchat.z.ai/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "OwnReason",
+    "default_popup": "popup.html"
+  },
+  "incognito": "not_allowed"
+}

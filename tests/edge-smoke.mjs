@@ -1,0 +1,277 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+
+const source = 'dist/本机试用/Edge';
+const temp = await mkdtemp('/private/tmp/zd-');
+const extension = join(temp, 'extension');
+await cp(source, extension, { recursive: true });
+const manifestPath = join(extension, 'manifest.json');
+const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+const cases = [
+  [
+    "deepseek",
+    "https://chat.deepseek.com/a/chat/fixture"
+  ],
+  [
+    "doubao",
+    "https://www.doubao.com/chat/fixture"
+  ],
+  [
+    "chatgpt",
+    "https://chatgpt.com/c/fixture"
+  ],
+  [
+    "claude",
+    "https://claude.ai/chat/fixture"
+  ],
+  [
+    "zhipu",
+    "https://chatglm.cn/main/alltoolsdetail/fixture"
+  ],
+  [
+    "kimi",
+    "https://www.kimi.com/chat/fixture"
+  ],
+  [
+    "qianwen",
+    "https://www.qianwen.com/chat/fixture"
+  ],
+  [
+    "yuanbao",
+    "https://yuanbao.tencent.com/chat/fixture"
+  ],
+  [
+    "zai",
+    "https://zchat.z.ai/c/fixture"
+  ]
+];
+assert.deepEqual(manifest.optional_host_permissions, cases.map(([,url])=>new URL(url).origin+'/*'));
+assert.equal(Object.hasOwn(manifest, 'host_permissions'), false);
+if (process.env.TEST_GRANTS === '1') {
+  // Grant only in this disposable browser profile so the real popup flow can run unattended.
+  manifest.host_permissions = manifest.optional_host_permissions;
+  manifest.permissions.push('nativeMessaging');
+  delete manifest.optional_permissions;
+  delete manifest.optional_host_permissions;
+  await writeFile(manifestPath, JSON.stringify(manifest));
+}
+const name = 'Microsoft Edge';
+import { mkdir,chmod } from 'node:fs/promises';
+import { createInterface } from 'node:readline';
+const fixture = spawn('.build/fixture',[temp],{stdio:['pipe','pipe','inherit']});
+const lines = createInterface({input:fixture.stdout})[Symbol.asyncIterator]();
+async function admin(op,fields={}) {
+  fixture.stdin.write(JSON.stringify({op,...fields})+'\n');
+  const line = await lines.next();
+  return JSON.parse(line.value);
+}
+assert.equal((await admin('state')).entries.length,0);
+const folder = join(temp,'profile','NativeMessagingHosts');
+await mkdir(folder,{recursive:true});
+const wrapper = join(temp,'bridge');
+const bridge = join(process.cwd(),'dist/本机试用/OwnReason.app/Contents/MacOS/bridge');
+// Simulate a lost receipt after the database has committed a browser event.
+await writeFile(wrapper, `#!${process.execPath}
+const {spawn}=require('node:child_process');
+const fs=require('node:fs');
+const marker=__dirname+'/drop';
+const client=spawn(${JSON.stringify(bridge)},process.argv.slice(2),{env:{...process.env,HOME:__dirname}});
+process.stdin.pipe(client.stdin);
+let buffer=Buffer.alloc(0);
+client.stdout.on('data',chunk=>{
+  buffer=Buffer.concat([buffer,chunk]);
+  while(buffer.length>=4 && buffer.length>=4+buffer.readUInt32LE(0)){
+    const end=buffer.readUInt32LE(0)+4;
+    const frame=buffer.subarray(0,end);
+    buffer=buffer.subarray(end);
+    const reply=JSON.parse(frame.subarray(4));
+    if(reply.body && JSON.parse(reply.body).status==='ready' && fs.existsSync(marker)){
+      const n=Number(fs.readFileSync(marker,'utf8'));
+      fs.writeFileSync(marker,String(n-1));
+      if(n===1) {client.kill();process.exit(0)}
+    }
+    process.stdout.write(frame);
+  }
+});
+client.on('exit',()=>process.exit(0));
+`);
+await chmod(wrapper,0o700);
+const host = 'com.zhiduo.edge';
+await writeFile(join(folder,host+'.json'),JSON.stringify({name:host,path:wrapper,type:'stdio',description:'Testing',allowed_origins:['chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/']}));
+const proc = spawn(`/Applications/${name}.app/Contents/MacOS/${name}`, [
+  '--headless', '--no-first-run', '--disable-background-networking', '--disable-sync',
+  `--user-data-dir=${join(temp,'profile')}`, '--remote-debugging-pipe', '--enable-unsafe-extension-debugging', 'about:blank',
+], {stdio:['ignore','ignore','ignore','pipe','pipe']});
+let tail='', id=0;
+const pending=new Map();
+function rpc(method,params={},sessionId) {
+  const requestId=++id;
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{pending.delete(requestId);reject(new Error(`timeout ${method} ${params.expression?.slice(0,70)}`));},35000);
+    pending.set(requestId, event=>{clearTimeout(timer);pending.delete(requestId);if(event.error)reject(new Error(event.error.message));else resolve(event.result);});
+    proc.stdio[3].write(`${JSON.stringify({method,params,id:requestId,...(sessionId&&{sessionId})})}\0`);
+  });
+}
+function sample(url) {
+  const id = cases.find(([,u])=>new URL(u).origin===new URL(url).origin)[0];
+  const editors = {
+    chatgpt:'<div contenteditable="true" id="prompt-textarea"></div>',
+    claude:'<div class="ProseMirror" contenteditable="true"></div>',
+    zhipu:'<div class="chat-textarea"><textarea></textarea></div>',
+    kimi:'<div contenteditable="true" class="chat-input-editor"></div>',
+    qianwen:'<div contenteditable="true" aria-multiline="true" role="textbox"></div>',
+    yuanbao:'<div contenteditable="true" class="ql-editor"></div>',
+    zai:'<textarea id="chat-input"></textarea>'
+  };
+  const button = id === 'yuanbao' ? '<div class="SendButton_sendButton__fixture" title="发送">发送</div>' : '<button aria-label="发送消息">发送</button>';
+  return `<meta charset="utf-8"><style>[contenteditable]{width:300px;height:35px}</style><main>${editors[id] || '<textarea></textarea>'}<span id="send">${button}</span></main><section></section><div role="search"><textarea placeholder="搜索"></textarea></div>
+  <script>
+    const field=document.querySelector('main textarea, main [contenteditable]');
+    function send(){
+      const p=document.createElement('p');p.dataset.role='user';
+      p.textContent=field.value||field.innerText;
+      document.querySelector('section').append(p);
+      if(field.isContentEditable)field.textContent='';else field.value='';
+    }
+    document.querySelector('#send').onclick=send;
+    field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send()}};
+    document.querySelector('[role=search] textarea').onkeydown=e=>{e.preventDefault();e.target.value=''};
+  </script>`;
+}
+proc.stdio[4].setEncoding('utf8').on('data', part=>{
+  tail+=part;
+  let end;
+  while((end=tail.indexOf('\0'))>=0){
+    const event=JSON.parse(tail.slice(0,end));tail=tail.slice(end+1);
+    if(event.method==='Fetch.requestPaused') rpc('Fetch.fulfillRequest',{requestId:event.params.requestId,responseCode:200,responseHeaders:[{name:'Content-Type',value:'text/html; charset=utf-8'}],body:Buffer.from(sample(event.params.request.url)).toString('base64')},event.sessionId).catch(()=>{});
+    else if(pending.has(event.id)) pending.get(event.id)(event);
+  }
+});
+async function target(url='about:blank'){
+  const {targetId}=await rpc('Target.createTarget',{url});
+  const {sessionId}=await rpc('Target.attachToTarget',{targetId,flatten:true});
+  const page=(method,params)=>rpc(method,params,sessionId);
+  const ui=async expression=>{
+    const r=await page('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});
+    if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+    return r.result.value;
+  };
+  return {page,ui,focus:()=>rpc('Target.activateTarget',{targetId})};
+}
+async function until(page,expression){
+  for(let i=0;i<55;i++){
+    if(await page.ui(expression).catch(()=>false))return;
+    await wait(120);
+  }
+  throw new Error(`condition not reached: ${expression}`);
+}
+async function capture(page,text,pressed='Enter'){
+  await page.focus();
+  await wait(300);
+  await page.ui("document.querySelector('main textarea,main [contenteditable]').focus()");
+  await page.page('Input.insertText',{text});
+  if(!pressed)return;
+  if(pressed==='click'){
+    const point=await page.ui("(()=>{const b=document.querySelector('#send>*').getBoundingClientRect();return {x:b.left+4,y:b.top+5}})()");
+    for(const type of ['mousePressed','mouseReleased']) await page.page('Input.dispatchMouseEvent',{type,...point,button:'left',clickCount:1});
+    return;
+  }
+  await page.page('Input.dispatchKeyEvent',{type:'keyDown',key:pressed,code:pressed,windowsVirtualKeyCode:13});
+  await page.page('Input.dispatchKeyEvent',{type:'keyUp',key:pressed,code:pressed,windowsVirtualKeyCode:13});
+}
+try {
+  const {id} = await rpc('Extensions.loadUnpacked',{path:extension});
+  assert.equal(id, 'gnghbpajnlhbhfpimkpnlmcldnkinlhc');
+  const base = 'chrome-extension://'+id;
+  const popup = await target(base+'/popup.html');
+  await until(popup,"document.querySelector('#deepseek')?.disabled===false");
+  const ask = (type,fields={})=>popup.ui('chrome.runtime.sendMessage('+JSON.stringify({type,...fields})+')');
+  const grants = await popup.ui('chrome.permissions.getAll()');
+  if(process.env.TEST_GRANTS!=='1') {
+    assert.deepEqual(grants.origins,[]);
+    assert(!grants.permissions.includes('nativeMessaging'));
+    console.log('Edge default permissions OK');
+  } else {
+    const pages = [];
+    for (const [site] of cases) await ask('set-source',{source:site,enabled:true});
+    for (const [site,url] of cases) {
+      const page=await target();
+      await page.page('Fetch.enable',{patterns:[{urlPattern:new URL(url).origin+'/*'}]});
+      await page.page('Page.navigate',{url});
+      await until(page,"!!document.querySelector('main textarea,main [contenteditable]')");
+      pages.push(page);
+    }
+    console.log("pages loaded"); await wait(1400);
+    assert.equal(await popup.ui("document.querySelectorAll('.site').length"),cases.length);
+    await capture(pages[0],'浏览器历史');
+    await wait(1200);
+    assert.equal((await ask('records')).records.length,1);
+    const pairing=await ask('begin');
+    if(pairing.error) throw Error(pairing.error);
+    const {pending:approval}=await admin('tick');
+    assert.equal(pairing.code,approval.code);
+    await admin('answer',{request:approval.request,allow:true});
+    assert.equal((await ask('check',{grant:pairing.grant})).waiting,false);
+    assert.equal((await ask('settings')).desktop.status,'ready');
+    assert.equal((await admin('state')).entries.length,0);
+    console.log('pair OK'); await wait(3000);
+    for (const [i,page] of pages.entries()) {
+      const source=cases[i][0];
+      await page.focus();
+      const pattern=new URL(cases[i][1]).origin+'/*';
+      await until(popup,"chrome.tabs.query({url:"+JSON.stringify(pattern)+"}).then(async t=>(await chrome.scripting.executeScript({target:{tabId:t[0].id},func:()=>globalThis.zhiduoSourceReady?.()===true}))[0].result)");
+      await capture(page,source + ' 回车');
+      await wait(160);
+      await capture(page,source + ' 点击','click');
+      await wait(850);
+      let saved=[];
+      for (let retry=0;retry<25;retry++){
+        saved=(await admin('state')).entries.filter(e=>e.source===source).map(e=>e.text).sort();
+        if(saved.length>=2)break;
+        await wait(180);
+      }
+      if(saved.length!==2) console.log('diagnosis',source,await page.ui("document.querySelector('section').innerText"));
+      assert.deepEqual(saved,[source+' 回车',source+' 点击'].sort(),source);
+      await page.page('Page.setWebLifecycleState',{state:'frozen'});
+      console.log(source,'Enter + click OK');
+    }
+    assert.equal((await ask('import')).count,1);
+    await admin('site',{source:'claude',enabled:false});
+    const scoped = (await ask('settings')).desktop;
+    assert.equal(scoped.enabled.claude,false);
+    assert.equal(scoped.enabled.chatgpt,true);
+    await admin('site',{source:'claude',enabled:true});
+    const tabId = (await popup.ui("chrome.tabs.query({url:'https://chat.deepseek.com/*'})"))[0].id;
+    await pages[0].page('Page.setWebLifecycleState',{state:'active'});
+    await wait(300);
+    await writeFile(join(temp,'drop'),'2');
+    await popup.ui("chrome.scripting.executeScript({target:{tabId:"+tabId+"},func:()=>chrome.runtime.sendMessage({type:'record',entry:{id:'lost-receipt',time:new Date().toISOString(),session:'test',text:'回执测试'}})})");
+    assert.equal((await admin('state')).entries.length,cases.length*2+2);
+    const queued = await popup.ui("new Promise((resolve,reject)=>{const req=indexedDB.open('zhiduo');req.onsuccess=()=>{const q=req.result.transaction('queue').objectStore('queue').getAll();q.onsuccess=()=>resolve(q.result.map(x=>({id:x.id,encrypted:x.body instanceof ArrayBuffer&&!x.text})))}})");
+    assert.deepEqual(queued,[{id:'lost-receipt',encrypted:true}]);
+    assert.equal((await ask('settings')).count,0);
+    assert.equal((await admin('state')).entries.length,cases.length*2+2);
+    console.log('encrypted queue survives lost acknowledgement, retry leaves one record');
+    await admin('flag',{name:'paused',on:true});
+    await capture(pages[0],'不应保存');
+    await wait(500);
+    assert.equal((await admin('state')).entries.length,cases.length*2+2);
+    await admin('revoke',{pk:approval.pk});
+    assert.equal((await ask('settings')).desktop.status,'revoked');
+    console.log('Edge native messaging, pairing, history import, pause, revoke OK');
+    await admin('flag',{name:'paused',on:false});
+    const hook = (name)=>spawnSync(bridge,['--codex'],{env:{...process.env,HOME:temp},input:JSON.stringify({hook_event_name:name,prompt:'test Codex user',turn_id:'1',session_id:'fixture'})});
+    assert.equal(hook('UserPromptSubmit').status,0);
+    await admin('flag',{name:'codex',on:true});
+    for(const event of ['UserPromptSubmit','Stop','UserPromptSubmit']) assert.equal(hook(event).status,0);
+    assert.deepEqual((await admin('state')).entries.filter(e=>e.source==='codex').map(e=>e.text),['test Codex user']);
+    console.log('Codex bridge prompt only, deduplication OK');
+  }
+} finally {
+  fixture.stdin.end();
+  if(proc.exitCode===null&&proc.signalCode===null){const stopped=new Promise(ok=>proc.once('close',ok));proc.kill();await stopped;}
+  await rm(temp,{recursive:true,force:true,maxRetries:6});
+}

@@ -1,0 +1,143 @@
+use super::*;
+fn fresh() -> Vault {
+    Vault::open(Path::new(":memory:"), &[9; 32]).unwrap()
+}
+fn entry() -> Value {
+    json!({"source":"deepseek","role":"user","id":"demo","time":"2026-12-12T12:03:24Z","text":"test-only-sensitive-note"})
+}
+#[test]
+fn backup_and_delete() {
+    let mut a = fresh();
+    let mut b = fresh();
+    let import = json!({"op":"import","entries":[entry(),entry(),{"source":"doubao-voice","role":"user"},{"source":"codex","role":"assistant"}]});
+    assert_eq!(a.admin(&import).unwrap()["count"], 1);
+    let saved = a.admin(&json!({"op":"backup"})).unwrap();
+    assert!(!saved.to_string().contains("test-only"));
+    let mut restore = json!({"op":"restore","key":"00".repeat(32),"archive":saved["archive"]});
+    assert!(b.admin(&restore).is_err());
+    restore["key"] = saved["key"].clone();
+    assert_eq!(b.admin(&restore).unwrap()["count"], 1);
+    assert_eq!(a.all().unwrap(), b.all().unwrap());
+    b.admin(&json!({"op":"delete","source":"deepseek","id":"demo"}))
+        .unwrap();
+    assert_eq!(b.admin(&restore).unwrap()["count"], 0);
+    assert!(b.all().unwrap().is_empty());
+}
+#[test]
+fn encrypted_file() {
+    let path = std::env::temp_dir().join(hex::encode(random::<16>()));
+    let mut a = Vault::open(&path, &[8; 32]).unwrap();
+    a.insert(&[entry()]).unwrap();
+    drop(a);
+    assert!(!String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("test-only"));
+    assert!(Vault::open(&path, &[0; 32]).is_err());
+    assert_eq!(
+        Vault::open(&path, &[8; 32]).unwrap().all().unwrap().len(),
+        1
+    );
+    std::fs::remove_file(path).unwrap();
+}
+#[test]
+fn signature_replay_and_scope() {
+    let mut a = fresh();
+    let key = SigningKey::random(&mut OsRng);
+    let pk = B64.encode(key.verifying_key().to_encoded_point(false));
+    let hello = a
+        .browser_request(&json!({"op":"hello","client":"1"}))
+        .unwrap();
+    let challenge: Value = serde_json::from_str(hello["body"].as_str().unwrap()).unwrap();
+    let body=json!({"op":"pair","grant":"test","pk":pk,"nonce":challenge["nonce"],"enabled":{"deepseek":true}}).to_string();
+    let sig: Signature = key.sign(body.as_bytes());
+    let request = json!({"body":body,"signature":B64.encode(sig.to_bytes())});
+    assert!(a.browser_request(&request).is_ok());
+    assert!(a.browser_request(&request).is_err());
+    assert!(a.browser_request(&json!({"op":"state"})).is_err());
+    let mut put = json!({"grant":"test","op":"put","entry":entry()});
+    assert_eq!(a.handle(&pk, &put).unwrap()["status"], "pending");
+    assert!(a
+        .admin(&json!({"op":"answer","allow":true,"request":"other"}))
+        .is_err());
+    a.admin(&json!({"op":"answer","allow":true,"request":"test"}))
+        .unwrap();
+    assert_eq!(a.handle("other", &put).unwrap()["status"], "revoked");
+    for _ in 0..100 {
+        assert_eq!(a.handle(&pk, &put).unwrap()["status"], "ready");
+    }
+    put["entry"]["id"] = json!("second");
+    a.handle(&pk, &put).unwrap();
+    assert_eq!(a.all().unwrap().len(), 2);
+    put["entry"]["source"] = json!("doubao");
+    assert_eq!(a.handle(&pk, &put).unwrap()["status"], "denied");
+    a.admin(&json!({"op":"flag","name":"paused","on":true}))
+        .unwrap();
+    assert_eq!(a.handle(&pk, &put).unwrap()["status"], "paused");
+    a.admin(&json!({"op":"revoke","pk":pk})).unwrap();
+    assert_eq!(a.handle(&pk, &put).unwrap()["status"], "revoked");
+}
+#[test]
+fn codex_is_prompt_only() {
+    let mut a = fresh();
+    let event = json!({"hook_event_name":"UserPromptSubmit","turn_id":"t","session_id":"s","prompt":"check"});
+    assert!(a.codex(&event).is_err());
+    a.admin(&json!({"op":"flag","name":"codex","on":true}))
+        .unwrap();
+    a.codex(&event).unwrap();
+    a.codex(&event).unwrap();
+    assert!(a
+        .codex(&json!({"hook_event_name":"Stop","prompt":"ignore"}))
+        .is_err());
+    assert_eq!(a.all().unwrap().len(), 1);
+}
+#[test]
+fn native_and_browser_permissions_are_independent() {
+    let mut a = fresh();
+    let message = json!({"op":"native","source":"mac-chatgpt","text":"hello"});
+    assert!(a.admin(&message).is_err());
+    assert!(a
+        .admin(&json!({"op":"native-grant","source":"mac-anything","enabled":true}))
+        .is_err());
+    a.admin(&json!({"op":"native-grant","source":"mac-chatgpt","enabled":true}))
+        .unwrap();
+    a.admin(&message).unwrap();
+    assert!(a
+        .admin(&json!({"op":"native","source":"mac-claude","text":"not selected"}))
+        .is_err());
+    assert_eq!(a.all().unwrap().len(), 1);
+    assert!(a.browser_request(&message).is_err());
+    a.admin(&json!({"op":"flag","name":"paused","on":true}))
+        .unwrap();
+    assert!(a.admin(&message).is_err());
+    a.admin(&json!({"op":"flag","name":"paused","on":false}))
+        .unwrap();
+    a.admin(&json!({"op":"native-grant","source":"mac-chatgpt","enabled":false}))
+        .unwrap();
+    assert!(a.admin(&message).is_err());
+}
+
+#[test]
+fn personal_journal_works_without_connectors_and_keeps_original_words() {
+    let mut db = fresh();
+    db.admin(&json!({"op":"flag","name":"paused","on":true}))
+        .unwrap();
+    let event = json!({"op":"journal","text":"先确认范围","time":"2026-12-12T10:00:00+08:00","reflection":{"kind":"proposed","note":"预算有限"}});
+    db.admin(&event).unwrap();
+    let row = db.all().unwrap().pop().unwrap();
+    assert_eq!(row["source"], "journal");
+    assert_eq!(row["time"], "2026-12-12T02:00:00.000Z");
+    let mut edit = json!({"op":"reflect","source":"journal","id":row["id"],"reflection":{"kind":"checked","note":"看过报价"}});
+    db.admin(&edit).unwrap();
+    edit["reflection"]["kind"] = json!("fake_score");
+    assert!(db.admin(&edit).is_err());
+    let after = db.all().unwrap().pop().unwrap();
+    assert_eq!(after["text"], row["text"]);
+    assert_eq!(after["reflection"]["note"], "看过报价");
+    let mut restored = fresh();
+    let mut backup = db.admin(&json!({"op":"backup"})).unwrap();
+    backup["op"] = json!("restore");
+    restored.admin(&backup).unwrap();
+    assert_eq!(restored.all().unwrap(), db.all().unwrap());
+    db.admin(&json!({"op":"delete","id":row["id"],"source":"journal"}))
+        .unwrap();
+    assert!(db.all().unwrap().is_empty());
+    assert!(db.admin(&edit).is_err());
+}

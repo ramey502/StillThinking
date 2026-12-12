@@ -1,0 +1,25 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test browser capture rules
+        run: npm test
+      - name: Test encrypted storage and grants
+        run: |
+          cargo fmt --manifest-path core/Cargo.toml --check
+          cargo test --manifest-path core/Cargo.toml --locked --release
+      - name: Build the local Mac app and check reporting
+        run: |
+          sh mac/desktop.sh --local
+          sh mac/test-review.sh
