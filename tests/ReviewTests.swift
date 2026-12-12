@@ -24,6 +24,23 @@ struct ReviewTests {
         precondition(week.entries.count==4 && week.days.count==7 && week.previous.count==1)
         precondition(week.approvals.map(\.id)==[monday.id])
         precondition(week.marked==1 && week.count(.checked)==1 && week.reasons.count==1)
+        for id in webIDs {
+            let name = webLabels[id]!
+            precondition(labels["mac-" + id] == name)
+            precondition(labels[id] == name + " 网页版")
+        }
+        precondition(week.sources == ["deepseek"])
+        let app = Entry(id:"test",source:"mac-deepseek",time:monday.time,text:"好",reflection:nil)
+        let both = ReviewPeriod([app,monday],day:monday.date,weekly:false,zone:shanghai)
+        precondition(both.sources == ["mac-deepseek","deepseek"])
+        var snapshot = Snapshot()
+        precondition(snapshot.approvedSites.isEmpty)
+        snapshot.devices = [
+            Device(pk:"one",scope:["doubao","unknown"],last:0),
+            Device(pk:"two",scope:["deepseek","doubao"],last:0)
+        ]
+        precondition(snapshot.approvedSites == ["deepseek","doubao"])
+        print("App names, web sources, period filters and authorized sites OK")
         let approval = item(monday.time,"太棒了，继续干吧！")
         let revisit = item(tuesday.time,"秘密项目", "revisit")
         let sample = ReviewPeriod([approval,revisit,prior],day:tuesday.date,weekly:true,zone:shanghai)

@@ -44,7 +44,16 @@ private func databaseKey(create: Bool) throws -> String {
 
 let webIDs = ["deepseek","doubao","chatgpt","claude","zhipu","kimi","qianwen","yuanbao","zai"]
 let webLabels = ["deepseek":"DeepSeek","doubao":"豆包","chatgpt":"ChatGPT","claude":"Claude","zhipu":"智谱清言","kimi":"Kimi","qianwen":"千问","yuanbao":"腾讯元宝","zai":"Z.ai", "codex":"Codex", "journal":"手记"]
-let labels = webLabels.merging(Dictionary(uniqueKeysWithValues:webIDs.map { ("mac-"+$0,(webLabels[$0] ?? $0)+" · Mac") }),uniquingKeysWith:{ a,_ in a })
+// Keep stored IDs stable. An app uses its own name, a browser record adds the channel.
+let labels: [String:String] = {
+    var names = webLabels
+    for id in webIDs {
+        let name = webLabels[id] ?? id
+        names["mac-" + id] = name
+        names[id] = name + " 网页版"
+    }
+    return names
+}()
 let bridgePath = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/bridge").path
 let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
 let manifest = support.appendingPathComponent("Microsoft Edge/NativeMessagingHosts/com.zhiduo.edge.json")
@@ -74,6 +83,10 @@ struct Snapshot: Decodable {
     var version = 0
     var blocked: [String] = []
     var devices: [Device] = []
+    var approvedSites: [String] {
+        let scopes = Set(devices.flatMap(\.scope))
+        return webIDs.filter(scopes.contains)
+    }
     var entries: [Entry] = []
 }
 
@@ -81,7 +94,7 @@ struct Snapshot: Decodable {
     let native = DesktopSources()
     @Published var state = Snapshot()
     @Published var error = ""
-    @Published var connected = false
+    @Published var hostInstalled = false
     @Published var startup = SMAppService.mainApp.status == .enabled
     @Published var ready = false
     @Published var day = Date()
@@ -116,7 +129,7 @@ struct Snapshot: Decodable {
             _ = try invoke(["op":"start","dir":dir.path,"key":key])
             ready = true
             native.start(self)
-            connected = (try? JSONSerialization.jsonObject(with: Data(contentsOf: manifest)) as? Object)?["path"] as? String == bridgePath
+            hostInstalled = (try? JSONSerialization.jsonObject(with: Data(contentsOf: manifest)) as? Object)?["path"] as? String == bridgePath
             reload()
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.tick() }
@@ -140,8 +153,8 @@ struct Snapshot: Decodable {
         Task {
             defer { busy = false }
             let alert = NSAlert()
-            alert.messageText = "允许 Edge 把文字存到这台 Mac？"
-            let sites = scope.compactMap { labels[$0] }.joined(separator:"、")
+            alert.messageText = "允许 Edge 把已发送的文字存入 OwnReason？"
+            let sites = scope.compactMap { webLabels[$0] }.joined(separator:"、")
             alert.informativeText = "核对号  \(number)\n\n请确认扩展显示相同号码。只接收来自 \(sites) 的文字。若不是你发起的连接，请取消。"
             alert.addButton(withTitle: "核对无误，继续")
             alert.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
@@ -174,7 +187,7 @@ struct Snapshot: Decodable {
             let value: Object = ["name":"com.zhiduo.edge","description":"OwnReason 本机连接器","path":bridgePath,
                                  "type":"stdio","allowed_origins":origins]
             try JSONSerialization.data(withJSONObject:value,options:.prettyPrinted).write(to:manifest,options:.atomic)
-            connected = true
+            hostInstalled = true
             error = ""
         } catch { self.error = "无法安装 Edge 连接器，请检查当前应用所在位置及目录权限。" }
     }

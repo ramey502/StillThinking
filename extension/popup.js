@@ -31,13 +31,13 @@ function notice(text = '', error = false) {
 async function refresh() {
   const state = await ask('settings');
   const desktop = state.desktop;
-  const hints = { legacy: '旧配对已停用，请重新连接。', paused: 'Mac 已暂停收录', revoked: '连接已撤销，请重新授权。' };
+  const hints = { legacy: '旧配对已停用，请重新连接。', paused: 'OwnReason 已暂停收录', revoked: '连接已撤销，请重新授权。' };
   const dismiss = document.querySelector('#dismiss');
   dismiss.hidden = !state.warning;
   dismiss.onclick = async () => { await ask('dismiss'); notice(); await update(); };
   if (desktop) notice(desktop.error || hints[desktop.status] || state.warning || '', !!desktop.error);
-  document.querySelector('#destination').textContent = !desktop ? '仅在浏览器' : desktop.status === 'ready' ? '已连接 Mac' : '已暂停新收录';
-  document.querySelector('#connect').textContent = desktop ? '重新授权网站' : '连接这台 Mac';
+  document.querySelector('#destination').textContent = !desktop ? '仅在浏览器' : desktop.status === 'ready' ? '已连接 OwnReason' : '已暂停新收录';
+  document.querySelector('#connect').textContent = desktop ? '重新授权网站' : '连接 OwnReason';
   document.querySelector('#queue').textContent = state.count ? state.count + ' 条待送达 · 连接恢复后自动重试' : '';
   document.querySelector('#discard').hidden = !state.count;
   unpair.hidden = !desktop;
@@ -53,7 +53,7 @@ async function refresh() {
     if (!enabled) indicator.textContent = '未开启';
     else if (state.paused) indicator.textContent = '已暂停';
     else if (state.desktop && state.desktop.status !== "ready") indicator.textContent = '等待工作台连接';
-    else if (state.desktop?.blocked?.includes(source)) indicator.textContent = '已在 Mac 关闭';
+    else if (state.desktop?.blocked?.includes(source)) indicator.textContent = '已在 OwnReason 关闭';
     else if (state.desktop && state.desktop.enabled[source] !== true) indicator.textContent = '请重新授权此网站';
     else indicator.textContent = '已开启';
     button.onclick = async () => {
@@ -87,13 +87,13 @@ async function update() {
 }
 
 document.querySelector('#discard').onclick = async () => {
-  if (confirm('删除尚未送达的文字？已存入 Mac 的记录将保留。')) {
+  if (confirm('删除尚未送达的文字？已存入 OwnReason 的记录将保留。')) {
     await ask('clear-pending');
     await update();
   }
 };
 unpair.onclick = async () => {
-  if (!confirm('断开后会清除待送达记录，并暂停收录。若 Mac 未运行，请另在 Mac 上撤销该设备。')) return;
+  if (!confirm('断开后会清除待送达记录，并暂停收录。若应用未运行，请稍后在 OwnReason 中撤销该授权。')) return;
   try { await ask('unpair'); notice('已断开。恢复后仅保存在此浏览器。'); }
   catch (error) { notice(error.message, true); }
   await update();

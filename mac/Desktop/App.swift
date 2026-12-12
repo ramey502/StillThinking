@@ -60,7 +60,7 @@ struct Journal: View {
             .alert("撤销这份浏览器授权？",isPresented:Binding(get:{model.revoke != nil},set:{if !$0 { model.revoke = nil }}),presenting:model.revoke) { device in
                 Button("撤销",role:.destructive) { model.change(["op":"revoke","pk":device.pk]) }
                 Button("取消",role:.cancel) {}
-            } message: { _ in Text("已有记录保留。重新连接需要在这台 Mac 上确认。") }
+            } message: { _ in Text("已有记录保留。重新连接时需要再次确认。") }
         }
         .sheet(item:$model.editor) { draft in ReviewEditor(model:model,draft:draft) }
         .alert("删除这条记录及其理由？",isPresented:Binding(get:{model.removal != nil},set:{if !$0 { model.removal = nil }}),presenting:model.removal) { item in
@@ -79,40 +79,6 @@ struct Journal: View {
 
     private var connections: some View {
         Form {
-            Section("Edge 网页") {
-                Text("只有收录 Edge 标签页时才需要扩展。在扩展中选好网站后，点「连接这台 Mac」并核对号码。")
-                Button(model.connected ? "重新安装 Edge 连接器" : "安装 Edge 连接器") { model.register() }
-                ForEach(model.state.devices,id:\.pk) { device in
-                    HStack {
-                        VStack(alignment:.leading,spacing:5) {
-                            Text("Edge · \(device.pk.suffix(8))")
-                            Text(device.scope.compactMap { labels[$0] }.joined(separator:"、")).foregroundStyle(.secondary)
-                            Text("最近连接 \(Date(timeIntervalSince1970:device.last).formatted())").font(.caption)
-                        }
-                        Spacer()
-                        Button("撤销") { model.revoke = device }
-                    }
-                }
-            }
-            if !model.state.devices.isEmpty {
-                Section {
-                    ForEach(webIDs, id: \.self) { source in
-                        let approved = model.state.devices.contains { $0.scope.contains(source) }
-                        let blocked = model.state.blocked.contains(source)
-                        HStack {
-                            Text(labels[source] ?? source)
-                            Spacer()
-                            Text(!approved ? "请在扩展授权" : blocked ? "已在 Mac 关闭" : "已允许")
-                                .font(.caption).foregroundStyle(.secondary)
-                            Toggle(labels[source] ?? source, isOn:Binding(
-                                get:{ approved && !blocked },
-                                set:{ model.change(["op":"site", "source":source, "enabled":$0]) }
-                            )).labelsHidden().toggleStyle(.switch).disabled(!approved)
-                        }
-                    }
-                } header: { Text("网页应用") }
-                footer: { Text("先在 Edge 里选择网站并连接。这里可以单独停止接收某个网站的文字，适用于这台 Mac 上所有已连接的浏览器。") }
-            }
             Section("Codex") {
                 Toggle("只接收我提交的文字",isOn:Binding(get:{model.state.codex},set:{model.toggle("codex",$0)}))
                 if model.state.codex {
@@ -125,6 +91,7 @@ struct Journal: View {
                 }
             }
             NativeSettings(native:model.native)
+            WebSettings(model:model)
         }.formStyle(.grouped)
     }
 
@@ -137,7 +104,7 @@ struct Journal: View {
     private var settings: some View {
         Form {
             Section("后台运行") {
-                Toggle("登录 Mac 时启动 OwnReason",isOn:Binding(get:{model.startup},set:{model.login($0)}))
+                Toggle("登录时启动 OwnReason",isOn:Binding(get:{model.startup},set:{model.login($0)}))
                 Text("关闭窗口后仍会接收已授权的文字。完全退出后停止收录。").foregroundStyle(.secondary)
             }
             Section("本机记录库") {
@@ -159,11 +126,11 @@ extension Entry { var timeKey: String { source + ":" + id } }
 private struct NativeSettings: View {
     @ObservedObject var native:DesktopSources
     var body: some View {
-        Section("Mac 客户端（试验功能）") {
-            Text("只检查所选应用的前台对话。须能辨认发送后的本人消息，无法确认时跳过。各客户端版本需要分别验证。").foregroundStyle(.secondary)
+        Section("应用") {
+            Text("仅收录所选应用在前台发送的文字。识别仍在试验中，可能漏记。").foregroundStyle(.secondary)
             if !native.access {
                 Button("打开系统辅助功能设置") { native.requestAccess() }
-                Text("请只为 OwnReason 开启辅助功能。没有此权限时客户端不收录，网页和 Codex 不受影响。").font(.caption)
+                Text("收录应用消息需要辅助功能权限。").font(.caption)
             }
             ForEach(webIDs,id:\.self) { id in
                 Toggle(isOn:Binding(get:{ native.apps[id] != nil }, set:{ native.select(id,enabled:$0) })) {
@@ -174,6 +141,58 @@ private struct NativeSettings: View {
                 }
             }
             if !native.note.isEmpty { Text(native.note).foregroundStyle(.secondary) }
+        }
+    }
+}
+
+private struct WebSettings: View {
+    @ObservedObject var model: Model
+    @State private var expanded = false
+
+    var body: some View {
+        Section {
+            DisclosureGroup(isExpanded:$expanded) {
+                VStack(alignment:.leading,spacing:12) {
+                    if !model.hostInstalled || model.state.devices.isEmpty {
+                        Text("需要 Edge 扩展。安装连接器后，在扩展中选择网站并连接 OwnReason。")
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(model.hostInstalled ? "重新安装 Edge 连接器" : "安装 Edge 连接器") {
+                        model.register()
+                    }
+                    ForEach(model.state.devices,id:\.pk) { device in
+                        HStack {
+                            VStack(alignment:.leading,spacing:4) {
+                                Text("Edge　\(device.pk.suffix(8))")
+                                Text(device.scope.compactMap { webLabels[$0] }.joined(separator:"、"))
+                                Text("最近连接 \(Date(timeIntervalSince1970:device.last).formatted())")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("撤销") { model.revoke = device }
+                        }
+                    }
+                    if !model.state.devices.isEmpty {
+                        Divider()
+                        ForEach(model.state.approvedSites,id:\.self) { source in
+                            Toggle(webLabels[source] ?? source,isOn:Binding(
+                                get:{ !model.state.blocked.contains(source) },
+                                set:{ model.change(["op":"site","source":source,"enabled":$0]) }
+                            )).toggleStyle(.switch)
+                        }
+                        Text("在扩展里添加网站。关闭网站会停止接收所有已配对浏览器中该站的消息。")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }.padding(.vertical,8).frame(maxWidth:.infinity,alignment:.leading)
+            } label: {
+                HStack {
+                    Text("网页收录")
+                    Spacer()
+                    if !model.state.devices.isEmpty {
+                        Text("已授权 \(model.state.approvedSites.count) 个网站").foregroundStyle(.secondary)
+                    }
+                }
+            }
         }
     }
 }

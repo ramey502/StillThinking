@@ -147,8 +147,8 @@ private final class DesktopReader: @unchecked Sendable {
             let panel = NSOpenPanel()
             panel.directoryURL = URL(fileURLWithPath:"/Applications")
             panel.allowedContentTypes = [.application]
-            panel.title = "请选择 \(labels[id] ?? "") 的 Mac 应用"
-            panel.message = "仅在此前台应用中检查对话框字符数和新出现的本人消息。无法确认发送时跳过。"
+            panel.title = "选择 \(webLabels[id] ?? id)"
+            panel.message = "只收录你在此应用中已发送的文字。"
             guard panel.runModal() == .OK, let url=panel.url?.resolvingSymlinksInPath(), let bundle=Bundle(url:url),
                   let identifier=bundle.bundleIdentifier else { return }
             let name=url.deletingPathExtension().lastPathComponent.lowercased()
@@ -188,7 +188,7 @@ private final class DesktopReader: @unchecked Sendable {
                 self.inFlight=false
                 guard self.generation==epoch, self.apps[source]?.path==path, self.parent?.state.paused==false,
                       NSWorkspace.shared.frontmostApplication?.processIdentifier==pid, AXIsProcessTrusted() else { self.invalidate();return }
-                self.note=(labels[source] ?? source)+" · "+state
+                self.note=(webLabels[source] ?? source)+"　"+state
                 if let text { self.parent?.change(["op":"native","source":"mac-"+source,"text":text]) }
             }
         }

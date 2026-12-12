@@ -91,17 +91,24 @@ struct ReviewView: View {
     }
 
     @ViewBuilder private func records(_ report:ReviewPeriod) -> some View {
+        let sources = report.sources
+        let filter = sources.contains(model.filter) ? model.filter : ""
         let rows = report.entries.filter { item in
-            (model.filter.isEmpty || model.filter == item.source)
+            (filter.isEmpty || filter == item.source)
             && (model.query.isEmpty || item.text.localizedCaseInsensitiveContains(model.query)
                 || item.reflection?.note.localizedCaseInsensitiveContains(model.query) == true)
         }
         HStack {
             TextField("搜索原话或理由",text:$model.query).textFieldStyle(.roundedBorder)
-            Picker("来源",selection:$model.filter) {
-                Text("全部来源").tag("")
-                ForEach(labels.keys.sorted(),id:\.self) { name in Text(labels[name] ?? "").tag(name) }
-            }.labelsHidden().frame(width:155)
+            if sources.count > 1 {
+                Picker("来源",selection:$model.filter) {
+                    Text("全部来源").tag("")
+                    ForEach(sources,id:\.self) { name in Text(labels[name] ?? name).tag(name) }
+                }.labelsHidden().frame(width:175)
+            }
+        }
+        .onChange(of:sources) { updated in
+            if !updated.contains(model.filter) { model.filter = "" }
         }
         if rows.isEmpty { Text("没有匹配的记录").foregroundStyle(.secondary) }
         LazyVStack(alignment:.leading,spacing:14) {

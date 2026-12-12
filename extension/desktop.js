@@ -31,12 +31,12 @@ function sendNative(message) {
       void chrome.runtime.lastError;
       cleanup();
       channel = null;
-      reject(new Error('未找到 OwnReason。请先打开 Mac 上的 OwnReason，在「设置」的「收录来源」里安装 Edge 连接器。'));
+      reject(new Error('未找到 OwnReason。请先打开 OwnReason，在「收录来源」中展开「网页收录」，安装 Edge 连接器。'));
     }
     function receive(value) {
       cleanup();
       channelIdle = setTimeout(() => { port.disconnect(); channel = null; }, 10000);
-      if (value.error) reject(new Error(value.error === 'offline' ? 'OwnReason 未运行，已暂停新收录。请打开 Mac 上的 OwnReason。' : '本机服务拒绝了此次请求。'));
+      if (value.error) reject(new Error(value.error === 'offline' ? 'OwnReason 未运行，已暂停新收录。请打开 OwnReason。' : '本机服务拒绝了此次请求。'));
       else resolve(value);
     }
     port.onMessage.addListener(receive);

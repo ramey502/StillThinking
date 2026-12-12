@@ -79,6 +79,9 @@ struct ReviewPeriod {
         end = next
         calendar = cal
     }
+    var sources: [String] {
+        Set(entries.map(\.source)).sorted { (labels[$0] ?? $0) < (labels[$1] ?? $1) }
+    }
     var marked: Int { entries.filter { $0.judgment != .unmarked }.count }
     var approvals: [Entry] { entries.filter(\.isShortApproval) }
     var reasons: [Entry] { entries.filter { !($0.reflection?.note ?? "").isEmpty } }
