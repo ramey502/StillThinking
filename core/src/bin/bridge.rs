@@ -31,18 +31,39 @@ fn request(dir: &std::path::Path, bytes: &[u8]) -> Result<Vec<u8>> {
     write_frame(&mut s, bytes)?;
     frame(&mut s)
 }
-fn run(hook: bool) -> Result<()> {
+fn run(hook: Option<&str>) -> Result<()> {
     let dir = PathBuf::from(env::var_os("HOME").ok_or("home")?)
         .join("Library/Application Support/Zhiduo");
-    if hook {
-        let event: Value = serde_json::from_reader(std::io::stdin().take(512 * 1024))?;
+    if env::args().nth(1).as_deref() == Some("--connection-status") {
+        let token = std::fs::read_to_string(dir.join("codex.token"))?;
+        let msg = json!({"connector":"connection-status","token":token});
+        let answer: Value = serde_json::from_slice(&request(&dir, &serde_json::to_vec(&msg)?)?)?;
+        println!("{}", answer);
+        return Ok(());
+    }
+    if let Some(source) = hook {
+        let mut event: Value = serde_json::from_reader(std::io::stdin().take(512 * 1024))?;
         if event["hook_event_name"] != "UserPromptSubmit" {
             return Ok(());
         }
+        // Do not forward workspace paths, transcripts or other hook metadata.
+        event.as_object_mut().ok_or("event")?.retain(|k, _| {
+            matches!(
+                k.as_str(),
+                "hook_event_name"
+                    | "agent_id"
+                    | "parent_agent_id"
+                    | "role"
+                    | "session_id"
+                    | "turn_id"
+                    | "prompt"
+                    | "origin"
+            )
+        });
         let token = std::fs::read_to_string(dir.join("codex.token"))?;
         request(
             &dir,
-            &serde_json::to_vec(&json!({"connector":"codex","token":token,"event":event}))?,
+            &serde_json::to_vec(&json!({"connector":source,"token":token,"event":event}))?,
         )?;
         return Ok(());
     }
@@ -63,9 +84,17 @@ fn run(hook: bool) -> Result<()> {
     Ok(())
 }
 fn main() {
-    let hook = env::args().nth(1).as_deref() == Some("--codex");
-    let _ = run(hook);
-    if hook {
+    let hook = match env::args().nth(1).as_deref() {
+        Some("--codex") => Some("codex"),
+        Some("--workbuddy") => Some("workbuddy"),
+        Some("--deepseek-harness") => Some("deepseek-harness"),
+        _ => None,
+    };
+    if run(hook).is_err() && env::args().nth(1).as_deref() == Some("--connection-status") {
+        eprintln!("OwnReason is offline or the journal is locked.");
+        std::process::exit(1);
+    }
+    if hook.is_some() {
         println!("{{}}");
     }
 }

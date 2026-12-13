@@ -8,7 +8,10 @@ OwnReason is a personal journal. Use it for your own work on a device you contro
 | Browser only | Submitted text, source, timestamp, event and session identifiers in the current browser profile | Enable one site at a time, pause or remove permission. Browser history has no extra app-level encryption. |
 | Paired browser | A signed native message to the same Mac. Pending items are encrypted using a key in the browser profile. | Approve selected origins on the Mac, disable one site, disconnect or revoke the profile. Existing browser history requires explicit import. |
 | Native application | A selected foreground application's input length and newly marked outgoing UI messages are examined. Only confirmed text is submitted to storage. | Choose an application by bundle and path, grant macOS Accessibility access, then disable the application or revoke access at any time. |
-| Codex | The hook receives the submission event. The journal stores user text, time, source and a deduplication ID. | Review the hook in Codex, toggle the source in the app and remove the hook to stop invoking the helper. |
+| Codex and WorkBuddy | Each tool has its own opt-in submission hook. The journal stores user text, time, source and a deduplication ID. | Review the hook in the corresponding client, toggle the source in the app and remove the hook to stop invoking the helper. |
+| DeepSeek Harness | A local plugin passes text from claimed inbox items with an explicit user role and user source. It skips attachment blocks, tools, ambiguous sources and relays. | Enable the separate source and load the plugin in the desktop profile. Remove its configuration to stop invoking it. |
+
+The local bridge supports `--connection-status` for troubleshooting. It shows source switches, authorized and disabled websites, pause state and record counts. It never prints journal entries, device identifiers or keys. Disabling a source stops storage. Remove its external hook or plugin to stop the helper from being invoked.
 
 ## Optional Qwen review
 

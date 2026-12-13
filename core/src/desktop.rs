@@ -9,6 +9,32 @@ use std::{
 };
 static STORE: OnceLock<Arc<Mutex<Vault>>> = OnceLock::new();
 
+// Local connector diagnostics never return prompts, profile IDs or keys.
+fn connection_status(db: &Vault) -> Result<Value> {
+    let mut q = db.db.prepare("SELECT scope FROM devices")?;
+    let mut scopes = Vec::new();
+    for row in q.query_map([], |r| r.get::<_, String>(0))? {
+        scopes.push(serde_json::from_str::<Vec<String>>(&row?)?);
+    }
+    let mut sources = json!({});
+    for name in SUBMISSIONS {
+        sources[name] = json!(db.flag(name)?);
+    }
+    let mut counts = json!({});
+    let mut rows = db
+        .db
+        .prepare("SELECT source, count(*) FROM entries WHERE body IS NOT NULL GROUP BY source")?;
+    for row in rows.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
+        let (name, count) = row?;
+        if browser(&name) || SUBMISSIONS.contains(&name.as_str()) {
+            counts[name] = json!(count);
+        }
+    }
+    Ok(
+        json!({"paused":db.flag("paused")?,"switches":sources,"pairedSites":scopes,"blocked":db.blocked()?,"recordCounts":counts}),
+    )
+}
+
 fn serve(stream: &mut UnixStream, vault: &Mutex<Vault>, token: &str) -> Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
     stream.set_write_timeout(Some(Duration::from_secs(3)))?;
@@ -22,8 +48,15 @@ fn serve(stream: &mut UnixStream, vault: &Mutex<Vault>, token: &str) -> Result<(
     stream.read_exact(&mut bytes)?;
     let msg: Value = serde_json::from_slice(&bytes)?;
     let mut db = vault.lock().map_err(|_| "lock")?;
-    let answer = if msg["connector"] == "codex" && msg["token"] == token {
-        db.codex(&msg["event"])
+    let answer = if let Some(source) = msg["connector"].as_str() {
+        if msg["token"] != token {
+            return Err("invalid connector token".into());
+        }
+        if source == "connection-status" {
+            connection_status(&db)
+        } else {
+            db.submission(source, &msg["event"])
+        }
     } else {
         db.browser_request(&msg)
     };

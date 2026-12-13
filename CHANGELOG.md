@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 · Local preview
+
+- Use 原话簿 as the Chinese display name. Existing application paths, encryption keys and browser grants are preserved.
+- Add independent opt-in WorkBuddy and DeepSeek Harness connectors and local connection diagnostics. Live client validation is pending.
+- Recognize DeepSeek's chat editor and outgoing bubbles, and explain how to recover when Edge has yet to activate native messaging.
+
 ## 0.6.1 · 2026-12-12
 
 - Use the app name directly, mark browser entries as web and show only sources present in the current review period.

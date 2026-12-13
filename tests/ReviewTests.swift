@@ -29,6 +29,21 @@ struct ReviewTests {
             precondition(labels["mac-" + id] == name)
             precondition(labels[id] == name + " 网页版")
         }
+        for source in SubmissionApp.allCases {
+            precondition(!source.enabled(Snapshot()))
+            precondition(!webIDs.contains(source.rawValue) && labels[source.rawValue] == source.title)
+            let config = source.config(bridge:"/Applications/Test's App.app/Contents/MacOS/bridge")
+            if source == .harness {
+                precondition(config.contains("Test''s App.app/Contents/Resources/deepseek-harness.mjs"))
+            } else {
+                let parsed = try JSONSerialization.jsonObject(with:Data(config.utf8)) as! Object
+                let events = parsed["hooks"] as! [String:[Object]]
+                let commands = events["UserPromptSubmit"]!.first!["hooks"] as! [Object]
+                let command = commands.first!["command"] as! String
+                precondition(events.count == 1 && commands.count == 1 && command.hasSuffix("--" + source.rawValue))
+                precondition(command.contains("Test'\\''s"))
+            }
+        }
         precondition(week.sources == ["deepseek"])
         let app = Entry(id:"test",source:"mac-deepseek",time:monday.time,text:"好",reflection:nil)
         let both = ReviewPeriod([app,monday],day:monday.date,weekly:false,zone:shanghai)

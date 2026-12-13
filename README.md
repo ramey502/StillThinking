@@ -38,7 +38,11 @@ The journal works offline without an account or extension. In **设置**, enable
 | --- | --- |
 | Edge | The optional connector looks for new matching user messages after a send gesture on selected ChatGPT, Claude, DeepSeek, Doubao, Zhipu Qingyan, Kimi, Qianwen, Tencent Yuanbao and Z.ai pages. |
 | Codex | A UserPromptSubmit hook receives the text you submit. Review the generated configuration before enabling it. |
+| WorkBuddy | Source build 0.7.0. An optional [submission hook](https://cloud.tencent.com/developer/article/2713175) forwards the submitted prompt. |
+| DeepSeek Harness | Source build 0.7.0. The local plugin listens for [claimed messages](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/core.md) and requires explicit user attribution. |
 | Native Mac clients | Experimental. Requires selecting an app and granting Accessibility permission. Only recognizable outgoing messages qualify. |
+
+The two new connectors have been tested with simulated events. Live desktop compatibility is still unverified. The 0.6.1 download predates them.
 
 Leave web capture collapsed if you only use apps. Ordinary Edge tabs require the connector. Clearing the editor alone does not save a message. Missing author markers or changing page layouts can cause missed entries. A visible submission cannot prove delivery. Check important entries against the original. [Setup guide in Chinese](docs/本机试用.md)
 

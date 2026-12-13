@@ -21,6 +21,7 @@ if [ -n "$flag" ]; then
   node mac/notices.mjs "$app/Contents/Resources/Dependencies.txt"
 fi
 cp mac/Desktop/Info.plist "$app/Contents/"
+cp connectors/deepseek-harness.mjs "$app/Contents/Resources/"
 cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
 cp "$CARGO_TARGET_DIR/release/bridge" "$bin/"
 xcrun swiftc $flag -O -parse-as-library -target "$(uname -m)-apple-macos13.0" mac/Desktop/*.swift "$CARGO_TARGET_DIR/release/libownreason.a" -framework Security -framework CoreFoundation -o "$bin/OwnReason"
@@ -38,9 +39,9 @@ codesign --force --sign - "$bin/bridge"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 if [ -n "$flag" ]; then
-  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/OwnReason-0.6.1-macOS-$(uname -m).zip"
+  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/OwnReason-0.7.0-macOS-$(uname -m).zip"
 else
-  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.6.1.zip"
+  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.7.0.zip"
 fi
-(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.6.1.zip . -x '*.DS_Store' '_metadata/*')
+(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.7.0.zip . -x '*.DS_Store' '_metadata/*')
 printf '%s\n' "$app"

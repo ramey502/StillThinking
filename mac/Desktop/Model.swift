@@ -47,6 +47,7 @@ let webLabels = ["deepseek":"DeepSeek","doubao":"豆包","chatgpt":"ChatGPT","cl
 // Keep stored IDs stable. An app uses its own name, a browser record adds the channel.
 let labels: [String:String] = {
     var names = webLabels
+    for app in SubmissionApp.allCases { names[app.rawValue] = app.title }
     for id in webIDs {
         let name = webLabels[id] ?? id
         names["mac-" + id] = name
@@ -78,8 +79,45 @@ struct Device: Decodable {
     let scope: [String]
     let last: TimeInterval
 }
+enum SubmissionApp: String, CaseIterable {
+    case codex, workbuddy, harness = "deepseek-harness"
+
+    var title: String {
+        switch self {
+        case .codex: return "Codex"
+        case .workbuddy: return "WorkBuddy"
+        case .harness: return "DeepSeek Harness"
+        }
+    }
+    func enabled(_ state: Snapshot) -> Bool {
+        switch self {
+        case .codex: return state.codex
+        case .workbuddy: return state.workbuddy
+        case .harness: return state.harness
+        }
+    }
+    var instructions: String {
+        switch self {
+        case .codex: return "合并到 ~/.codex/hooks.json，在 Codex 中审查并信任这条命令。"
+        case .workbuddy: return "合并到 ~/.workbuddy/settings.json，保留其他设置，重启 WorkBuddy。"
+        case .harness: return "需要支持本地插件的版本。将配置追加到桌面配置的 cordis.patch.yml，再重启 Harness。"
+        }
+    }
+    func config(bridge: String = bridgePath) -> String {
+        if self == .harness {
+            let file = URL(fileURLWithPath:bridge).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Resources/deepseek-harness.mjs").path
+            let path = file.replacingOccurrences(of:"'",with:"''")
+            return "- insert:\n    - id: ownreason\n      name: '\(path)'\n"
+        }
+        let command = "'" + bridge.replacingOccurrences(of:"'",with:"'\\''") + "' --" + rawValue
+        let config: Object = ["hooks":["UserPromptSubmit":[["hooks":[["type":"command","command":command,"timeout":3]]]]]]
+        return (try? String(decoding:JSONSerialization.data(withJSONObject:config,options:.withoutEscapingSlashes),as:UTF8.self)) ?? ""
+    }
+}
+
 struct Snapshot: Decodable {
-    var paused = false, codex = false
+    var paused = false, codex = false, workbuddy = false, harness = false
     var version = 0
     var blocked: [String] = []
     var devices: [Device] = []

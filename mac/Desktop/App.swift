@@ -79,26 +79,14 @@ struct Journal: View {
 
     private var connections: some View {
         Form {
-            Section("Codex") {
-                Toggle("只接收我提交的文字",isOn:Binding(get:{model.state.codex},set:{model.toggle("codex",$0)}))
-                if model.state.codex {
-                    Text("需要在 Codex 中启用 UserPromptSubmit Hook，并审查其权限。以下配置可合并到现有 hooks.json。").foregroundStyle(.secondary)
-                    Text(hook).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
-                    Button("复制配置") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(hook,forType:.string)
-                    }
+            Section("提交给 AI 的文字") {
+                ForEach(SubmissionApp.allCases,id:\.rawValue) { app in
+                    SubmissionSettings(model:model,app:app)
                 }
             }
             NativeSettings(native:model.native)
             WebSettings(model:model)
         }.formStyle(.grouped)
-    }
-
-    private var hook: String {
-        let command = "'" + bridgePath.replacingOccurrences(of:"'",with:"'\\''") + "' --codex"
-        let config: Object = ["hooks":["UserPromptSubmit":[["hooks":[["type":"command","command":command,"timeout":3]]]]]]
-        return (try? String(decoding:JSONSerialization.data(withJSONObject:config,options:.withoutEscapingSlashes),as:UTF8.self)) ?? ""
     }
 
     private var settings: some View {
@@ -123,10 +111,46 @@ struct Journal: View {
 }
 extension Entry { var timeKey: String { source + ":" + id } }
 
+private struct SubmissionSettings: View {
+    @ObservedObject var model: Model
+    let app: SubmissionApp
+    @State private var expanded = false
+    @State private var copied = false
+
+    var body: some View {
+        VStack(alignment:.leading,spacing:8) {
+            Toggle(app.title,isOn:Binding(get:{ app.enabled(model.state) },set:{ on in
+                model.toggle(app.rawValue,on)
+                expanded = on
+                copied = false
+            }))
+            if app.enabled(model.state) {
+                DisclosureGroup(isExpanded:$expanded) {
+                    VStack(alignment:.leading,spacing:8) {
+                        Text(app.instructions).fixedSize(horizontal:false,vertical:true)
+                        Text(app.config()).font(.system(.caption,design:.monospaced))
+                            .textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
+                        Button(copied ? "已复制" : "复制配置") {
+                            NSPasteboard.general.clearContents()
+                            copied = NSPasteboard.general.setString(app.config(),forType:.string)
+                        }
+                    }.padding(.vertical,6).frame(maxWidth:.infinity,alignment:.leading)
+                } label: {
+                    if let last = model.state.entries.filter({ $0.source == app.rawValue }).map(\.date).max() {
+                        Text("最近收录 \(last.formatted(date:.abbreviated,time:.shortened))")
+                    } else {
+                        Text("尚未收到消息，查看接入步骤")
+                    }
+                }.font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 private struct NativeSettings: View {
     @ObservedObject var native:DesktopSources
     var body: some View {
-        Section("应用") {
+        Section("其他应用") {
             Text("仅收录所选应用在前台发送的文字。识别仍在试验中，可能漏记。").foregroundStyle(.secondary)
             if !native.access {
                 Button("打开系统辅助功能设置") { native.requestAccess() }

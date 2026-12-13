@@ -78,13 +78,16 @@ fn signature_replay_and_scope() {
 fn codex_is_prompt_only() {
     let mut a = fresh();
     let event = json!({"hook_event_name":"UserPromptSubmit","turn_id":"t","session_id":"s","prompt":"check"});
-    assert!(a.codex(&event).is_err());
+    assert!(a.submission("codex", &event).is_err());
     a.admin(&json!({"op":"flag","name":"codex","on":true}))
         .unwrap();
-    a.codex(&event).unwrap();
-    a.codex(&event).unwrap();
+    a.submission("codex", &event).unwrap();
+    a.submission("codex", &event).unwrap();
     assert!(a
-        .codex(&json!({"hook_event_name":"Stop","prompt":"ignore"}))
+        .submission(
+            "codex",
+            &json!({"hook_event_name":"Stop","prompt":"ignore"})
+        )
         .is_err());
     assert_eq!(a.all().unwrap().len(), 1);
 }
@@ -140,4 +143,47 @@ fn personal_journal_works_without_connectors_and_keeps_original_words() {
         .unwrap();
     assert!(db.all().unwrap().is_empty());
     assert!(db.admin(&edit).is_err());
+}
+
+#[test]
+fn desktop_submissions_are_isolated_and_restorable() {
+    let mut a = fresh();
+    let event = json!({"hook_event_name":"UserPromptSubmit","prompt":"hello","turn_id":"abc","origin":"user","role":"user"});
+    for source in ["workbuddy", "deepseek-harness"] {
+        assert!(a.submission(source, &event).is_err());
+        assert!(a
+            .admin(&json!({"op":"site","source":source,"enabled":true}))
+            .is_err());
+        a.admin(&json!({"op":"flag","name":source,"on":true}))
+            .unwrap();
+        for (k, v) in [
+            ("hook_event_name", "Stop"),
+            ("role", "assistant"),
+            ("agent_id", "child"),
+            ("parent_agent_id", "other"),
+            ("prompt", " "),
+        ] {
+            let mut invalid = event.clone();
+            invalid[k] = json!(v);
+            assert!(a.submission(source, &invalid).is_err());
+        }
+        a.submission(source, &event).unwrap();
+        a.submission(source, &event).unwrap();
+        a.admin(&json!({"op":"flag","name":"paused","on":true}))
+            .unwrap();
+        assert!(a.submission(source, &event).is_err());
+        a.admin(&json!({"op":"flag","name":"paused","on":false}))
+            .unwrap();
+    }
+    assert!(a.submission("codex", &event).is_err());
+    let mut injected = event.clone();
+    injected["origin"] = json!("agent-message");
+    assert!(a.submission("deepseek-harness", &injected).is_err());
+    let mut b = fresh();
+    let mut backup = a.admin(&json!({"op":"backup"})).unwrap();
+    backup["op"] = json!("restore");
+    assert_eq!(b.admin(&backup).unwrap()["count"], 2);
+    assert_eq!(b.admin(&json!({"op":"state"})).unwrap()["workbuddy"], false);
+    assert_eq!(b.admin(&json!({"op":"state"})).unwrap()["harness"], false);
+    assert!(a.submission("deepseek", &event).is_err());
 }

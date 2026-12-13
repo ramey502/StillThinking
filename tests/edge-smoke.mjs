@@ -298,6 +298,36 @@ try {
     for(const event of ['UserPromptSubmit','Stop','UserPromptSubmit']) assert.equal(hook(event).status,0);
     assert.deepEqual((await admin('state')).entries.filter(e=>e.source==='codex').map(e=>e.text),['test Codex user']);
     console.log('Codex bridge prompt only, deduplication OK');
+    const runHook = (source, input) => spawnSync(bridge, ['--'+source], {
+      env:{...process.env,HOME:temp}, input:JSON.stringify(input), encoding:'utf8',
+    });
+    const user = {hook_event_name:'UserPromptSubmit',prompt:'发给 WorkBuddy',session_id:'w',turn_id:'1'};
+    assert.equal(runHook('workbuddy', user).status,0);
+    assert.equal((await admin('state')).entries.some(e=>e.source==='workbuddy'),false);
+    await admin('flag',{name:'workbuddy',on:true});
+    for (const event of [user, user, {...user,hook_event_name:'Stop'}, {...user,role:'assistant',turn_id:'2'}]) {
+      assert.equal(runHook('workbuddy',event).stdout.trim(),'{}');
+    }
+    await admin('flag',{name:'deepseek-harness',on:true});
+    const plugin = spawnSync(process.execPath, ['--input-type=module','-e',`
+      import { apply } from './dist/本机试用/OwnReason.app/Contents/Resources/deepseek-harness.mjs';
+      apply({ on(event,fn) {
+        if(event!=='agent/inbox/claimed') throw Error('wrong event');
+        for(const kind of ['agent-message','user','user']) fn({message:{
+          role:'user',source:{kind},id:kind,content:[{type:'text',text:'发给 Harness'}]
+        }});
+      }});
+    `],{env:{...process.env,HOME:temp}});
+    assert.equal(plugin.status,0,plugin.stderr.toString());
+    const captured=(await admin('state')).entries;
+    assert.deepEqual(captured.filter(e=>e.source==='workbuddy').map(e=>e.text),[user.prompt]);
+    assert.deepEqual(captured.filter(e=>e.source==='deepseek-harness').map(e=>e.text),['发给 Harness']);
+    const status=JSON.parse(runHook('connection-status',{}).stdout);
+    assert.equal(status.recordCounts['deepseek-harness'],1);
+    assert.equal(status.recordCounts.workbuddy,1);
+    assert.deepEqual(status.pairedSites,[]);
+    assert.equal(JSON.stringify(status).includes('发给'),false);
+    console.log('WorkBuddy + packaged Harness plugin, isolated sources and private diagnostics OK');
   }
 } finally {
   fixture.stdin.end();

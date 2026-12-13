@@ -44,6 +44,7 @@ const WEB: [&str; 9] = [
 fn browser(s: &str) -> bool {
     WEB.contains(&s)
 }
+const SUBMISSIONS: [&str; 3] = ["codex", "workbuddy", "deepseek-harness"];
 fn native(id: &str) -> bool {
     id.strip_prefix("mac-").is_some_and(browser)
 }
@@ -63,7 +64,10 @@ fn record(v: &Value) -> Result<Value> {
     let source = field(v, "source")?;
     let text = field(v, "text")?.trim();
     let id = field(v, "id")?;
-    if (!browser(source) && !native(source) && source != "codex" && source != "journal")
+    if (!browser(source)
+        && !native(source)
+        && !SUBMISSIONS.contains(&source)
+        && source != "journal")
         || !valid_id(id)
         || text.is_empty()
         || text.chars().count() > 20000
@@ -101,7 +105,7 @@ impl Vault {
  CREATE TABLE IF NOT EXISTS config(name TEXT PRIMARY KEY, value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS devices(pk TEXT PRIMARY KEY, grant_id TEXT NOT NULL, scope TEXT NOT NULL, last INTEGER);
  CREATE TABLE IF NOT EXISTS entries(source TEXT,id TEXT,body TEXT,PRIMARY KEY(source,id));
- INSERT OR IGNORE INTO config VALUES('paused','0'),('codex','0'),('identity',hex(randomblob(32)));")?;
+ INSERT OR IGNORE INTO config VALUES('paused','0'),('codex','0'),('workbuddy','0'),('deepseek-harness','0'),('identity',hex(randomblob(32)));")?;
         let seed: String =
             db.query_row("SELECT value FROM config WHERE name='identity'", [], |r| {
                 r.get(0)
@@ -196,7 +200,7 @@ impl Vault {
                     );
                 }
                 return Ok(
-                    json!({"paused":self.flag("paused")?,"codex":self.flag("codex")?,"entries":self.all()?,"devices":devices,"blocked":self.blocked()?,"version":self.revision}),
+                    json!({"paused":self.flag("paused")?,"codex":self.flag("codex")?,"workbuddy":self.flag("workbuddy")?,"harness":self.flag("deepseek-harness")?,"entries":self.all()?,"devices":devices,"blocked":self.blocked()?,"version":self.revision}),
                 );
             }
             "answer" => {
@@ -280,7 +284,7 @@ impl Vault {
             }
             "flag" => {
                 let name = field(v, "name")?;
-                if !matches!(name, "paused" | "codex") {
+                if name != "paused" && !SUBMISSIONS.contains(&name) {
                     return Err("unknown".into());
                 }
                 self.db.execute(
@@ -341,11 +345,18 @@ impl Vault {
         self.revision += 1;
         Ok(json!({"ok":true}))
     }
-    pub fn codex(&mut self, v: &Value) -> Result<Value> {
-        if !self.flag("codex")?
+    pub fn submission(&mut self, source: &str, v: &Value) -> Result<Value> {
+        if !SUBMISSIONS.contains(&source)
+            || !self.flag(source)?
             || self.flag("paused")?
             || v["hook_event_name"] != "UserPromptSubmit"
             || !v["agent_id"].is_null()
+            || !v["parent_agent_id"].is_null()
+            || (!v["role"].is_null() && v["role"] != "user")
+            || (source == "deepseek-harness"
+                && (v["origin"] != "user"
+                    || v["role"] != "user"
+                    || field(v, "turn_id")?.is_empty()))
         {
             return Err("disabled".into());
         }
@@ -363,7 +374,7 @@ impl Vault {
             text
         ]))?));
         self.insert(&[
-            json!({"source":"codex","text":text,"time":time.to_rfc3339(),"role":"user","id":id}),
+            json!({"source":source,"text":text,"time":time.to_rfc3339(),"role":"user","id":id}),
         ])?;
         Ok(json!({"ok":true}))
     }
