@@ -1,4 +1,4 @@
-# OwnReason 原话簿
+# OwnReason
 
 **When you tell an AI to go ahead, what have you agreed to?**
 
@@ -14,17 +14,17 @@ At first we asked AI to write code, sort notes and compare options. Then it star
 
 The uncomfortable part came later. We could point to everything we had shipped, yet sometimes struggled to explain why we had chosen one approach over another. If a tool sets the goal, makes the tradeoffs and defines success, what judgment do we still bring to the work? How easily could someone else take our place?
 
-A two-word reply can follow half an hour of careful checking. The message alone leaves that work invisible. OwnReason keeps the words you sent and lets you supply the missing reason.
+A two-word reply can follow half an hour of careful checking. The message alone leaves that work invisible. OwnReason keeps the words you sent so you can see where you named a constraint, checked a result or left a choice open.
 
 ## Who made the call?
 
-![Weekly view showing three brief confirmations among five messages to Codex, using fictional entries](docs/week.png)
+![Weekly review with two fictional Codex messages about a product launch](docs/week.png)
 
-Three out of five messages in this fictional week were short confirmations. Another message records a check on two refunds and a requirement to test before release. A short reply alone tells us little about how much work went into the decision.
+In one message you choose a staged rollout and ask AI to carry it out. In the other you set a spending limit and let AI choose a plan. Both show your judgment. The two requests give AI different responsibilities.
 
 ## Choose your sources once
 
-In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话记录** to search, filter, annotate or delete entries. The screen shown here is from 0.7.1. The 0.6.1 download still has the previous interface.
+In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. The screen shown here is from 0.7.2. The 0.6.1 download still has the previous interface.
 
 | Source | How it works |
 | --- | --- |

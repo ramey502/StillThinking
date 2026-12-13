@@ -69,9 +69,30 @@ struct ReviewTests {
             item(tuesday.time,"原话簿自动接入自检 CX-001"),item(tuesday.time,"我核对了单价，所以同意"),
             Entry(id:"manual",source:"journal",time:monday.time,text:"好的",reflection:nil)])
         let delegated = InputReview([item(monday.time,"你来决定吧"),item(monday.time,"请帮我决定")])
-        precondition(delegated.count(.delegate) == 1 && delegated.expressed == 0)
+        precondition(delegated.count(.delegate) == 2 && delegated.expressed == 0)
         precondition(delegated.examples.first?.text == "你来决定吧")
         precondition(item(monday.time,"你来决定吗？").pattern == .question)
+        for text in ["不要你来决定","你来定义接口","你来定位问题","我说的是「你来决定」这句话","“你来决定”","你来决定吗","你来决定？","示例，\u{0060}你来决定\u{0060}"] {
+            precondition(item(monday.time,text).pattern != .delegate, text)
+        }
+        let task = item(monday.time,"我核对过两次退款，金额都对。按这个执行。")
+        let choice = item(monday.time,"你来决定吧，前提是每月不超过 500 元。")
+        let review = InputReview([choice,task,approval])
+        precondition(review.total == 3 && review.expressed == 2)
+        precondition(review.count(.check) == 1 && review.count(.delegate) == 1)
+        precondition(Wording.allCases.map(review.count).reduce(0,+) == 3)
+        precondition(review.examples.map(\.id) == [task.id,choice.id])
+        precondition(review.headline.contains("交给 AI 选"))
+        precondition(InputReview([choice]).headline.contains("让 AI 来选"))
+        precondition(InputReview([task]).headline.contains("请 AI 执行"))
+        precondition(InputReview([item(monday.time,"我觉得名字要让人看出用途。你可以继续。")]).headline.contains("请 AI 执行"))
+        precondition(!review.tally.contains("退款") && !review.tally.contains("500"))
+        snapshot.entries = [task,item(tuesday.time,"主见复测 DS-4818"),app]
+        precondition(snapshot.latestMessage(for:"deepseek") == task.date)
+        precondition(snapshot.latestMessage(for:"codex") == nil)
+        snapshot.entries = [Entry(id:"mock",source:"codex",time:monday.time,text:"原话簿自动接入自检 CX-2",reflection:nil)]
+        precondition(snapshot.latestMessage(for:"codex") == nil)
+        print("Choice and execution, mixed cues, quote handling and per-source timestamps OK")
         precondition(cues.total == 3 && cues.expressed == 2 && cues.count(.brief) == 1)
         precondition(cues.examples.count == 2 && cues.examples.first?.pattern == .check)
         precondition(InputReview([]).total == 0)

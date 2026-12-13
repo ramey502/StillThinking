@@ -77,7 +77,7 @@ struct ReviewView: View {
             }
             Divider()
             HStack {
-                Button("查看原话记录") { model.section = .entries }.buttonStyle(.link)
+                Button("查看原话簿") { model.section = .entries }.buttonStyle(.link)
                 Spacer()
                 if model.weekly {
                     Button("请千问复盘…") { analysis = AnalysisPreview(summary:report.summary) }

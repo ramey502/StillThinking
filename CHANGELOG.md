@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 · Local preview
+
+- Use OwnReason as the app name and 原话簿 for the searchable archive. Keep the same app identifier and data paths.
+- Show when a request gives AI a task or a choice alongside the user's own view or constraint. Count each message once in the six aggregate categories.
+- Show the latest message time by submission tool and authorized website, ignoring recognized setup checks.
+
 ## 0.7.1 · Local preview
 
 - Restore the collapsible sidebar and direct access to capture sources and searchable records.

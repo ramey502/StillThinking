@@ -129,7 +129,7 @@ struct Snapshot: Decodable {
 }
 
 enum JournalSection: String, Hashable {
-    case day = "每日回顾", week = "每周回顾", entries = "原话记录"
+    case day = "每日回顾", week = "每周回顾", entries = "原话簿"
     case sources = "收录来源", data = "数据与启动"
 }
 

@@ -27,9 +27,62 @@ extension Entry {
         return !["原话簿自动接入自检 CX-", "主见本机接入自检 CX-", "主见网页测试 DB-",
                  "主见复测 DS-", "主见网页测试 DS-"].contains(where:line.hasPrefix)
     }
+    var pattern: Wording? { contributesToReview ? MessageCues(text).pattern : nil }
+}
+
+extension Snapshot {
+    func latestMessage(for source:String) -> Date? {
+        entries.lazy.filter { $0.source == source && $0.contributesToReview }.map(\.date).max()
+    }
+
+    func latestMessageLabel(for source:String) -> String {
+        guard let date = latestMessage(for:source) else { return "尚无正式消息" }
+        return "最近一条 " + date.formatted(.dateTime.month().day().hour().minute().second())
+    }
+}
+
+// A message has one primary category for the optional aggregate report.
+// Evidence of a position and the work handed off can coexist in the local review.
+private struct MessageCues {
+    let line:String
+    let choice:Bool
+    let execution:Bool
+
+    init(_ text:String) {
+        // Skip common quoted examples, code, questions and indirect mentions.
+        let plain = text.lowercased().replacingOccurrences(
+            of:#"(?s)【[^】]*】|“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"|\x60[^\x60]*\x60"#,
+            with:" ",options:.regularExpression)
+            .trimmingCharacters(in:.whitespacesAndNewlines)
+        line = plain
+        let clauses = plain.components(separatedBy:CharacterSet(charactersIn:"，,。；;！!、\n"))
+            .map { $0.trimmingCharacters(in:.whitespaces) }
+            .filter { !$0.contains("?") && !$0.contains("？") && !$0.hasSuffix("吗") }
+        choice = clauses.contains { part in
+            ["你来决定","你来定","你替我决定","交给你决定","由你决定","你定吧","你看着办","都听你的",
+             "请帮我决定","帮我决定","you decide","your call"].contains(where:part.hasPrefix)
+            && !part.hasPrefix("你来定义") && !part.hasPrefix("你来定位")
+        }
+        execution = clauses.contains { part in
+            ["你来执行","交给你执行","请你执行","请执行","帮我执行","你来落实","你可以继续","请继续执行",
+             "照此执行","按这个做","按这个执行","就按这个做","按我说的做","按原计划执行"].contains(where:part.hasPrefix)
+        }
+    }
+
+    var position: Wording? {
+        if ["我核对了","我核对过","我已核对","我查过","我验证了","我比较了","我试过","验收标准是","必须满足","前提是","条件是","预算不能超过","我的理由是",
+            "i checked ","i verified ","acceptance criteria"].contains(where:line.contains)
+            || (line.contains("先") && ["再决定","再上线","再发布","再合并"].contains(where:line.contains)) {
+            return .check
+        }
+        if ["我认为","我觉得","我的看法是","我倾向","我不同意","我的判断是","我选择","我更看重","i think ","i disagree "].contains(where:line.contains)
+            || (line.contains("我决定") && !["帮我决定","替我决定","让我决定"].contains(where:line.contains))
+            || line.hasPrefix("不同意") { return .view }
+        return nil
+    }
     var pattern: Wording? {
-        guard contributesToReview else { return nil }
-        let line = text.lowercased().trimmingCharacters(in:.whitespacesAndNewlines)
+        if choice { return .delegate }
+        if let position { return position }
         if line.count <= 32 {
             let answer = line.components(separatedBy:.whitespacesAndNewlines.union(.punctuationCharacters)).joined()
             if !line.contains("？"), !line.contains("?"),
@@ -39,20 +92,9 @@ extension Entry {
                 return .brief
             }
         }
-        if ["你来决定","你替我决定","交给你决定","你定吧","你看着办","都听你的","you decide","your call"].contains(where:line.hasPrefix)
-            && !line.contains("？") && !line.contains("?") && !line.contains("但") && !line.contains("必须") && line.count <= 18 {
-            return .delegate
-        }
-        if ["我核对了","我查过","我验证了","我比较了","我试过","验收标准是","必须满足","前提是","我的理由是",
-            "i checked ","i verified ","acceptance criteria"].contains(where:line.contains)
-            || (line.contains("先") && ["再决定","再上线","再发布","再合并"].contains(where:line.contains)) {
-            return .check
-        }
-        if ["我认为","我觉得","我的看法是","我倾向","我不同意","我的判断是","我决定","我选择","我更看重","i think ","i disagree "].contains(where:line.contains) && !["帮我决定","替我决定","让我决定"].contains(where:line.contains)
-            || line.hasPrefix("不同意") { return .view }
         if line.hasSuffix("？") || line.hasSuffix("?") ||
             ["为什么","如何","怎么","请问","能否","是否","how ","why ","what "].contains(where:line.hasPrefix) { return .question }
-        if ["请帮","帮我","请把","请将","给我","请你","你来","你先","把这个","请按","请做","please "].contains(where:line.hasPrefix) { return .request }
+        if execution || ["请帮","帮我","请把","请将","给我","请你","你来","你先","把这个","请按","请做","please "].contains(where:line.hasPrefix) { return .request }
         return nil
     }
 }
@@ -65,19 +107,32 @@ enum Wording: String, CaseIterable {
 struct InputReview {
     let total: Int
     private let groups: [Wording:[Entry]]
+    private let guidedChoices:[Entry]
+    private let guidedTasks:[Entry]
     init(_ rows:[Entry]) {
         let messages = rows.filter(\.contributesToReview)
         total = messages.count
         var groups = [Wording:[Entry]]()
+        var choices = [Entry](), tasks = [Entry]()
         for item in messages {
-            if let cue = item.pattern { groups[cue,default:[]].append(item) }
+            let cues = MessageCues(item.text)
+            if let cue = cues.pattern { groups[cue,default:[]].append(item) }
+            if cues.position != nil {
+                if cues.choice { choices.append(item) }
+                else if cues.execution { tasks.append(item) }
+            }
         }
+        guidedChoices = choices
+        guidedTasks = tasks
         self.groups = groups
     }
     func count(_ cue:Wording) -> Int { groups[cue]?.count ?? 0 }
-    var expressed: Int { count(.check) + count(.view) }
+    var expressed: Int { count(.check) + count(.view) + guidedChoices.count }
     var headline: String {
         if total == 0 { return "还没有收到新的原话" }
+        if !guidedChoices.isEmpty && !guidedTasks.isEmpty { return "哪些事你做了判断，哪些事交给 AI 选？" }
+        if !guidedChoices.isEmpty { return "有 \(guidedChoices.count) 条消息写明了想法或条件，让 AI 来选" }
+        if !guidedTasks.isEmpty { return "有 \(guidedTasks.count) 条消息写明了你的判断，再请 AI 执行" }
         if count(.delegate) > 0 { return "有 \(count(.delegate)) 条消息让 AI 来做选择" }
         if count(.brief) > 0 && count(.brief) * 2 >= total {
             return "\(total) 条消息里，\(count(.brief)) 条是简短确认"
@@ -88,8 +143,17 @@ struct InputReview {
         return "已收录 \(total) 条原话"
     }
     var observation: String {
+        if !guidedChoices.isEmpty && !guidedTasks.isEmpty {
+            return "\(total) 条原话里，\(guidedTasks.count) 条写明了你的判断并请 AI 执行，\(guidedChoices.count) 条给出看法或条件后请 AI 选择。"
+        }
+        if !guidedChoices.isEmpty { return "共 \(total) 条原话，其中 \(count(.delegate)) 条明确请 AI 做选择。" }
+        if !guidedTasks.isEmpty {
+            if count(.delegate) > 0 { return "另有 \(count(.delegate)) 条明确请 AI 做选择。" }
+            if count(.brief) > 0 { return "还有 \(count(.brief)) 条简短确认。单看这些回复，无法判断你是否核对过。" }
+            return "这 \(total) 条消息中，有 \(expressed) 条提到了你的看法、核对过程或条件。"
+        }
         if count(.delegate) > 0 {
-            return expressed > 0 ? "另有 \(expressed) 条写出了你的看法或条件。" : "这些委托里没有明确写出选择标准。"
+            return expressed > 0 ? "另有 \(expressed) 条写出了你的看法或条件。" : "这些委托中，暂未识别出你的选择标准。"
         }
         if count(.brief) > 0 {
             if expressed > 0 {
@@ -106,9 +170,11 @@ struct InputReview {
     }
     var examples: [Entry] {
         var picks = [Entry]()
-        if let example = groups[.check]?.first ?? groups[.view]?.first { picks.append(example) }
-        if let delegated = groups[.delegate]?.first { picks.append(delegated) }
-        else if let brief = groups[.brief]?.first { picks.append(brief) }
+        if let task = guidedTasks.first { picks.append(task) }
+        if let choice = guidedChoices.first { picks.append(choice) }
+        if picks.isEmpty, let example = groups[.check]?.first ?? groups[.view]?.first { picks.append(example) }
+        if guidedChoices.isEmpty, let delegated = groups[.delegate]?.first { picks.append(delegated) }
+        else if picks.count < 2, let brief = groups[.brief]?.first { picks.append(brief) }
         if picks.isEmpty, let example = groups[.question]?.first ?? groups[.request]?.first { picks.append(example) }
         return picks
     }

@@ -9,14 +9,14 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
     @StateObject private var model = Model()
     @Environment(\.openWindow) private var openWindow
     var body: some Scene {
-        Window("OwnReason · 原话簿", id:"journal") {
+        Window("OwnReason", id:"journal") {
             Journal(model:model).frame(minWidth:780,minHeight:475)
                 .tint(brand)
                 #if SIDEBAR_TEST
                 .onAppear { SidebarFixture.run() }
                 #endif
         }.defaultSize(width:960,height:640)
-        MenuBarExtra("OwnReason · 原话簿", systemImage:model.state.paused ? "pause.circle" : "safari") {
+        MenuBarExtra("OwnReason", systemImage:model.state.paused ? "pause.circle" : "safari") {
             Button("打开 OwnReason") {
                 openWindow(id:"journal")
                 NSApp.activate(ignoringOtherApps:true)
@@ -49,7 +49,10 @@ struct Journal: View {
             .safeAreaInset(edge:.bottom) {
                 VStack(alignment:.leading,spacing:11) {
                     Divider()
-                    Text("OwnReason").font(.headline)
+                    VStack(alignment:.leading,spacing:2) {
+                        Text("OwnReason").font(.headline)
+                        Text("AI 协作复盘").font(.caption).foregroundStyle(.secondary)
+                    }
                     Button(model.state.paused ? "恢复收录" : "暂停收录") {
                         model.toggle("paused", !model.state.paused)
                     }.disabled(!model.ready)
@@ -173,11 +176,7 @@ private struct SubmissionSettings: View {
                         }
                     }.padding(.vertical,6).frame(maxWidth:.infinity,alignment:.leading)
                 } label: {
-                    if let last = model.state.entries.filter({ $0.source == app.rawValue }).map(\.date).max() {
-                        Text("最近收录 \(last.formatted(date:.abbreviated,time:.shortened))")
-                    } else {
-                        Text("尚未收到消息，查看接入步骤")
-                    }
+                    Text(model.state.latestMessageLabel(for:app.rawValue))
                 }.font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -236,10 +235,17 @@ private struct WebSettings: View {
                     if !model.state.devices.isEmpty {
                         Divider()
                         ForEach(model.state.approvedSites,id:\.self) { source in
-                            Toggle(webLabels[source] ?? source,isOn:Binding(
+                            Toggle(isOn:Binding(
                                 get:{ !model.state.blocked.contains(source) },
                                 set:{ model.change(["op":"site","source":source,"enabled":$0]) }
-                            )).toggleStyle(.switch)
+                            )) {
+                                VStack(alignment:.leading,spacing:3) {
+                                    Text(webLabels[source] ?? source)
+                                    if !model.state.blocked.contains(source) {
+                                        Text(model.state.latestMessageLabel(for:source)).font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }.toggleStyle(.switch)
                         }
                         Text("在扩展里添加网站。关闭网站会停止接收所有已配对浏览器中该站的消息。")
                             .font(.caption).foregroundStyle(.secondary)
