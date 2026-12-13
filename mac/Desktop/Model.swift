@@ -166,6 +166,10 @@ enum JournalSection: String, Hashable {
     var busy = false
     private var timer: Timer?
 
+    #if SIDEBAR_TEST
+    // Do not open the real journal or start any connectors in a UI fixture.
+    init() { ready = true }
+    #else
     init() {
         do {
             let dir = support.appendingPathComponent("Zhiduo")
@@ -183,6 +187,8 @@ enum JournalSection: String, Hashable {
             }
         } catch { self.error = "无法打开加密记录库。请检查钥匙串权限，或确认 OwnReason 没有重复运行。" }
     }
+
+    #endif
 
     func reload() {
         do {

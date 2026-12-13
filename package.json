@@ -12,7 +12,8 @@
     "mac:build": "sh mac/desktop.sh",
     "mac:local": "sh mac/desktop.sh --local",
     "mac:test": "sh mac/test.sh",
-    "mac:test-window": "sh mac/test-window.sh"
+    "mac:test-window": "sh mac/test-window.sh",
+    "mac:test-sidebar": "sh mac/test-sidebar.sh"
   },
   "license": "MIT"
 }

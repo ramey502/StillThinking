@@ -12,6 +12,9 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
         Window("OwnReason · 原话簿", id:"journal") {
             Journal(model:model).frame(minWidth:780,minHeight:475)
                 .tint(brand)
+                #if SIDEBAR_TEST
+                .onAppear { SidebarFixture.run() }
+                #endif
         }.defaultSize(width:960,height:640)
         MenuBarExtra("OwnReason · 原话簿", systemImage:model.state.paused ? "pause.circle" : "safari") {
             Button("打开 OwnReason") {
