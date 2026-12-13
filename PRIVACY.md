@@ -4,7 +4,7 @@ OwnReason is a personal journal. Use it for your own work on a device you contro
 
 | Input | What is retained | User control |
 | --- | --- | --- |
-| Manual journal | Decision, time, optional personal label and reason | Create, review or delete. Manual writing still works while automatic capture is paused. |
+| Legacy journal and notes | Previous entries and optional notes | Review, annotate or delete in the archive. Legacy journal entries are excluded from automatic summaries. |
 | Browser only | Submitted text, source, timestamp, event and session identifiers in the current browser profile | Enable one site at a time, pause or remove permission. Browser history has no extra app-level encryption. |
 | Paired browser | A signed native message to the same Mac. Pending items are encrypted using a key in the browser profile. | Approve selected origins on the Mac, disable one site, disconnect or revoke the profile. Existing browser history requires explicit import. |
 | Native application | A selected foreground application's input length and newly marked outgoing UI messages are examined. Only confirmed text is submitted to storage. | Choose an application by bundle and path, grant macOS Accessibility access, then disable the application or revoke access at any time. |
@@ -15,7 +15,7 @@ The local bridge supports `--connection-status` for troubleshooting. It shows so
 
 ## Optional Qwen review
 
-Only the Mac weekly view can initiate a request. Opening the preview does not contact anyone. After explicit confirmation the app sends the previewed counts (records, four wording groups, reasons and revisit marks for the selected and previous weeks), a fixed instruction and model parameters to Alibaba Cloud Model Studio at `dashscope.aliyuncs.com`. The API key is sent as a bearer credential. The provider can see network metadata and link the request to your account. Its terms and rates apply. Counts can still disclose activity patterns. Do not submit if your workplace prohibits external processing.
+Only the Mac weekly view can initiate a request. Opening the preview does not contact anyone. After explicit confirmation the app sends the previewed counts (records, six wording groups for the selected and previous weeks), a fixed instruction and model parameters to Alibaba Cloud Model Studio at `dashscope.aliyuncs.com`. The API key is sent as a bearer credential. The provider can see network metadata and link the request to your account. Its terms and rates apply. Counts can still disclose activity patterns. Do not submit if your workplace prohibits external processing.
 
 No original messages, reasons, source names, timestamps, identifiers, or conversation links are included. The request uses an ephemeral session with redirects disabled. OwnReason does not save the key or reply. Closing the sheet clears the view. Cancelling cannot recall data already sent. There is no scheduled upload. The browser extension never calls the model.
 

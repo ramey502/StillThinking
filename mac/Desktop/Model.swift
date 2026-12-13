@@ -128,6 +128,11 @@ struct Snapshot: Decodable {
     var entries: [Entry] = []
 }
 
+enum JournalSection: String, Hashable {
+    case day = "每日回顾", week = "每周回顾", entries = "原话记录"
+    case sources = "收录来源", data = "数据与启动"
+}
+
 @MainActor final class Model: ObservableObject {
     let native = DesktopSources()
     @Published var state = Snapshot()
@@ -137,18 +142,22 @@ struct Snapshot: Decodable {
     @Published var ready = false
     @Published var day = Date()
     @Published var filter = ""
+    @Published var section: JournalSection? = .day {
+        didSet {
+            if section == .week { weekly = true }
+            if section == .day { weekly = false }
+        }
+    }
     @Published var weekly = false
-    @Published var showSettings = false
-    @Published var decision = ""
+    private var lastDay = Date()
     @Published var reason = ""
     @Published var reviewError = ""
     @Published var judgment: Judgment = .unmarked
     @Published var editor: ReviewDraft? {
         didSet {
-            decision = ""
             reviewError = ""
-            reason = editor?.entry?.reflection?.note ?? ""
-            judgment = editor?.entry?.judgment ?? .unmarked
+            reason = editor?.entry.reflection?.note ?? ""
+            judgment = editor?.entry.judgment ?? .unmarked
         }
     }
     @Published var query = ""
@@ -183,6 +192,11 @@ struct Snapshot: Decodable {
     }
 
     func tick() {
+        let now = Date()
+        if !Calendar.current.isDate(lastDay,inSameDayAs:now) {
+            if Calendar.current.isDate(day,inSameDayAs:lastDay) { day = now }
+            lastDay = now
+        }
         guard !busy, let update = try? invoke(["op":"tick"]) else { return }
         if update["version"] as? Int != state.version { reload() }
         guard let pending = update["pending"] as? Object, let scope = pending["scope"] as? [String],

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 · Local preview
+
+- Restore the collapsible sidebar and direct access to capture sources and searchable records.
+- Show a local daily and weekly review of submitted words with examples. Exclude legacy manual notes and recognized setup checks from review counts.
+
 ## 0.7.0 · Local preview
 
 - Use 原话簿 as the Chinese display name. Existing application paths, encryption keys and browser grants are preserved.

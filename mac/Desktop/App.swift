@@ -10,9 +10,9 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
     @Environment(\.openWindow) private var openWindow
     var body: some Scene {
         Window("OwnReason · 原话簿", id:"journal") {
-            Journal(model:model).frame(minWidth:740,minHeight:475)
+            Journal(model:model).frame(minWidth:780,minHeight:475)
                 .tint(brand)
-        }.defaultSize(width:890,height:600)
+        }.defaultSize(width:960,height:640)
         MenuBarExtra("OwnReason · 原话簿", systemImage:model.state.paused ? "pause.circle" : "safari") {
             Button("打开 OwnReason") {
                 openWindow(id:"journal")
@@ -29,44 +29,78 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
 
 struct Journal: View {
     @ObservedObject var model: Model
-    @State private var pane = 0
+    @State private var columns = NavigationSplitViewVisibility.all
     var body: some View {
-        VStack(spacing:0) {
-            if !model.error.isEmpty && !model.showSettings { message }
-            ReviewView(model:model).disabled(!model.ready)
-        }
-        .navigationTitle("OwnReason")
-        .toolbar {
-            ToolbarItemGroup(placement:.primaryAction) {
-                Button(model.state.paused ? "恢复收录" : "暂停收录") {
-                    model.toggle("paused", !model.state.paused)
-                }.disabled(!model.ready)
-                Button("设置") { model.showSettings = true }.keyboardShortcut(",").disabled(!model.ready)
+        NavigationSplitView(columnVisibility:$columns) {
+            VStack(alignment:.leading,spacing:4) {
+                destination(.day,"sun.max")
+                destination(.week,"calendar")
+                destination(.entries,"text.alignleft")
+                Divider().padding(.vertical,8)
+                destination(.sources,"link")
+                destination(.data,"externaldrive")
+                Spacer()
             }
-        }
-        .sheet(isPresented:$model.showSettings) {
+            .padding(.horizontal,10).padding(.top,14)
+            .frame(maxWidth:.infinity,alignment:.leading)
+            .safeAreaInset(edge:.bottom) {
+                VStack(alignment:.leading,spacing:11) {
+                    Divider()
+                    Text("OwnReason").font(.headline)
+                    Button(model.state.paused ? "恢复收录" : "暂停收录") {
+                        model.toggle("paused", !model.state.paused)
+                    }.disabled(!model.ready)
+                }.padding(16).frame(maxWidth:.infinity,alignment:.leading)
+            }
+            .navigationSplitViewColumnWidth(min:155,ideal:184,max:235)
+        } detail: {
             VStack(spacing:0) {
-                HStack {
-                    Picker("设置",selection:$pane) {
-                        Text("收录来源").tag(0)
-                        Text("数据与启动").tag(1)
-                    }.labelsHidden().pickerStyle(.segmented).frame(width:240)
-                    Spacer()
-                    Button("完成") { model.showSettings = false }.keyboardShortcut(.cancelAction)
-                }.padding(18)
                 if !model.error.isEmpty { message }
-                if pane == 0 { connections } else { settings }
-            }.frame(width:610,height:510)
-            .alert("撤销这份浏览器授权？",isPresented:Binding(get:{model.revoke != nil},set:{if !$0 { model.revoke = nil }}),presenting:model.revoke) { device in
-                Button("撤销",role:.destructive) { model.change(["op":"revoke","pk":device.pk]) }
-                Button("取消",role:.cancel) {}
-            } message: { _ in Text("已有记录保留。重新连接时需要再次确认。") }
+                if model.state.paused {
+                    HStack {
+                        Text("已暂停自动收录")
+                        Spacer()
+                        Button("恢复收录") { model.toggle("paused",false) }
+                    }.padding(12).background(Color.orange.opacity(0.1))
+                }
+                Group {
+                    switch model.section ?? .day {
+                    case .sources: connections
+                    case .data: settings
+                    case .day, .week, .entries: ReviewView(model:model)
+                    }
+                }.disabled(!model.ready)
+            }
+            .navigationTitle((model.section ?? .day).rawValue)
         }
+        .navigationSplitViewStyle(.balanced)
+        .alert("撤销这份浏览器授权？",isPresented:Binding(get:{model.revoke != nil},set:{if !$0 { model.revoke = nil }}),presenting:model.revoke) { device in
+            Button("撤销",role:.destructive) { model.change(["op":"revoke","pk":device.pk]) }
+            Button("取消",role:.cancel) {}
+        } message: { _ in Text("已有记录保留。重新连接时需要再次确认。") }
         .sheet(item:$model.editor) { draft in ReviewEditor(model:model,draft:draft) }
         .alert("删除这条记录及其理由？",isPresented:Binding(get:{model.removal != nil},set:{if !$0 { model.removal = nil }}),presenting:model.removal) { item in
             Button("删除",role:.destructive) { model.change(["op":"delete","id":item.id,"source":item.source]) }
             Button("取消",role:.cancel) {}
         }
+    }
+
+    private func destination(_ section:JournalSection,_ icon:String) -> some View {
+        let selected = (model.section ?? .day) == section
+        return Button {
+            model.section = section
+        } label: {
+            HStack(spacing:9) {
+                Image(systemName:icon).frame(width:18)
+                Text(section.rawValue).fontWeight(selected ? .semibold : .regular)
+            }
+            .padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:34,alignment:.leading)
+            .foregroundStyle(selected ? brand : Color.primary)
+            .background(selected ? brand.opacity(0.13) : Color.clear,in:RoundedRectangle(cornerRadius:7))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var message: some View {
@@ -84,8 +118,8 @@ struct Journal: View {
                     SubmissionSettings(model:model,app:app)
                 }
             }
-            NativeSettings(native:model.native)
             WebSettings(model:model)
+            NativeSettings(native:model.native)
         }.formStyle(.grouped)
     }
 
