@@ -187,3 +187,38 @@ fn desktop_submissions_are_isolated_and_restorable() {
     assert_eq!(b.admin(&json!({"op":"state"})).unwrap()["harness"], false);
     assert!(a.submission("deepseek", &event).is_err());
 }
+
+#[test]
+fn receipt_only_after_new_automatic_insert() {
+    let mut db = fresh();
+    let mut msg = entry();
+    db.admin(&json!({"op":"import","entries":[msg]})).unwrap();
+    assert!(db.receipts.is_empty());
+    db.receive(&msg).unwrap();
+    assert!(db.receipts.is_empty());
+    msg["id"] = json!("real");
+    db.receive(&msg).unwrap();
+    assert_eq!(db.receipts["deepseek"].0, "real");
+    let at = db.receipts["deepseek"].1;
+    assert!(at > 0);
+    db.receipts.get_mut("deepseek").unwrap().1 = at - 30;
+    db.receive(&msg).unwrap();
+    assert_eq!(db.receipts["deepseek"].1, at - 30);
+    let mut invalid = msg.clone();
+    invalid["role"] = json!("assistant");
+    assert!(db.receive(&invalid).is_err());
+    assert_eq!(db.receipts["deepseek"].1, at - 30);
+    let saved = db.admin(&json!({"op":"backup"})).unwrap();
+    let mut restored = fresh();
+    restored
+        .admin(&json!({"op":"restore","archive":saved["archive"],"key":saved["key"]}))
+        .unwrap();
+    assert!(restored.receipts.is_empty());
+    db.admin(&json!({"op":"delete","source":"deepseek","id":"demo"}))
+        .unwrap();
+    assert!(!db.receipts.is_empty());
+    db.admin(&json!({"op":"delete","source":"deepseek","id":"real"}))
+        .unwrap();
+    db.receive(&msg).unwrap();
+    assert!(db.receipts.is_empty());
+}

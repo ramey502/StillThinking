@@ -125,7 +125,7 @@ struct Journal: View {
                 }
             }
             WebSettings(model:model)
-            NativeSettings(native:model.native)
+            NativeSettings(native:model.native,state:model.state)
         }.formStyle(.grouped)
     }
 
@@ -151,6 +151,44 @@ struct Journal: View {
 }
 extension Entry { var timeKey: String { source + ":" + id } }
 
+private struct RecentMessage: View {
+    let state: Snapshot
+    let source: String
+    @State private var showing: String?
+
+    var body: some View {
+        if let latest = state.latestMessage(for:source) {
+            let date = latest.received ?? latest.entry.date
+            HStack(spacing:10) {
+                Text(latest.received == nil ? "历史记录" : "自动收到")
+                Text(date.formatted(.dateTime.month().day().hour().minute().second()))
+                    .monospacedDigit()
+                Button("核对原话") { showing = latest.entry.id }
+                    .buttonStyle(.link)
+                    .popover(isPresented:Binding(get:{ showing != nil },set:{ if !$0 { showing = nil } })) {
+                        VStack(alignment:.leading,spacing:12) {
+                            HStack {
+                                Text(labels[source] ?? source).font(.headline)
+                                Spacer()
+                                Button("关闭") { showing = nil }.keyboardShortcut(.cancelAction)
+                            }
+                            if let item = state.entries.first(where:{ $0.source == source && $0.id == showing }) {
+                                Text(item.date.formatted(.dateTime.year().month().day().hour().minute().second()))
+                                    .foregroundStyle(.secondary)
+                                ScrollView {
+                                    Text(item.text).textSelection(.enabled).lineSpacing(4)
+                                        .frame(maxWidth:.infinity,alignment:.leading)
+                                }.frame(maxHeight:220)
+                            } else { Text("这条原话已删除") }
+                        }.padding(18).frame(width:390)
+                    }
+            }.font(.callout).foregroundStyle(.secondary)
+        } else {
+            Text("等待第一条消息").font(.callout).foregroundStyle(.secondary)
+        }
+    }
+}
+
 private struct SubmissionSettings: View {
     @ObservedObject var model: Model
     let app: SubmissionApp
@@ -165,6 +203,7 @@ private struct SubmissionSettings: View {
                 copied = false
             }))
             if app.enabled(model.state) {
+                RecentMessage(state:model.state,source:app.rawValue)
                 DisclosureGroup(isExpanded:$expanded) {
                     VStack(alignment:.leading,spacing:8) {
                         Text(app.instructions).fixedSize(horizontal:false,vertical:true)
@@ -176,7 +215,7 @@ private struct SubmissionSettings: View {
                         }
                     }.padding(.vertical,6).frame(maxWidth:.infinity,alignment:.leading)
                 } label: {
-                    Text(model.state.latestMessageLabel(for:app.rawValue))
+                    Text("接入步骤")
                 }.font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -185,6 +224,7 @@ private struct SubmissionSettings: View {
 
 private struct NativeSettings: View {
     @ObservedObject var native:DesktopSources
+    let state:Snapshot
     var body: some View {
         Section("其他应用") {
             Text("仅收录所选应用在前台发送的文字。识别仍在试验中，可能漏记。").foregroundStyle(.secondary)
@@ -199,6 +239,7 @@ private struct NativeSettings: View {
                         Text(native.access ? grant.path : "等待辅助功能授权").font(.caption)
                     }
                 }
+                if native.apps[id] != nil { RecentMessage(state:state,source:"mac-" + id) }
             }
             if !native.note.isEmpty { Text(native.note).foregroundStyle(.secondary) }
         }
@@ -239,13 +280,11 @@ private struct WebSettings: View {
                                 get:{ !model.state.blocked.contains(source) },
                                 set:{ model.change(["op":"site","source":source,"enabled":$0]) }
                             )) {
-                                VStack(alignment:.leading,spacing:3) {
-                                    Text(webLabels[source] ?? source)
-                                    if !model.state.blocked.contains(source) {
-                                        Text(model.state.latestMessageLabel(for:source)).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
+                                Text(webLabels[source] ?? source)
                             }.toggleStyle(.switch)
+                            if !model.state.blocked.contains(source) {
+                                RecentMessage(state:model.state,source:source)
+                            }
                         }
                         Text("在扩展里添加网站。关闭网站会停止接收所有已配对浏览器中该站的消息。")
                             .font(.caption).foregroundStyle(.secondary)
@@ -255,7 +294,9 @@ private struct WebSettings: View {
                 HStack {
                     Text("网页收录")
                     Spacer()
-                    if !model.state.devices.isEmpty {
+                    if model.state.devices.isEmpty {
+                        Text(model.hostInstalled ? "等待 Edge 配对" : "未安装连接器").foregroundStyle(.secondary)
+                    } else {
                         Text("已授权 \(model.state.approvedSites.count) 个网站").foregroundStyle(.secondary)
                     }
                 }

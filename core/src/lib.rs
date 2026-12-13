@@ -94,6 +94,8 @@ pub struct Vault {
     signing: SigningKey,
     pending: Option<Pending>,
     revision: u64,
+    // One receipt per source, held in memory only. Its ID is for the native UI.
+    receipts: HashMap<String, (String, i64)>,
     challenges: HashMap<String, Instant>,
 }
 impl Vault {
@@ -116,6 +118,7 @@ impl Vault {
             signing,
             pending: None,
             revision: 1,
+            receipts: HashMap::new(),
             challenges: HashMap::new(),
         })
     }
@@ -151,6 +154,15 @@ impl Vault {
             self.revision += 1
         }
         Ok(n)
+    }
+    fn receive(&mut self, item: &Value) -> Result<()> {
+        let source = field(item, "source")?;
+        let id = field(item, "id")?;
+        if self.insert(std::slice::from_ref(item))? == 1 {
+            self.receipts
+                .insert(source.to_owned(), (id.to_owned(), now()));
+        }
+        Ok(())
     }
     fn all(&self) -> Result<Vec<Value>> {
         let mut q = self
@@ -200,7 +212,7 @@ impl Vault {
                     );
                 }
                 return Ok(
-                    json!({"paused":self.flag("paused")?,"codex":self.flag("codex")?,"workbuddy":self.flag("workbuddy")?,"harness":self.flag("deepseek-harness")?,"entries":self.all()?,"devices":devices,"blocked":self.blocked()?,"version":self.revision}),
+                    json!({"paused":self.flag("paused")?,"codex":self.flag("codex")?,"workbuddy":self.flag("workbuddy")?,"harness":self.flag("deepseek-harness")?,"entries":self.all()?,"receipts":self.receipts,"devices":devices,"blocked":self.blocked()?,"version":self.revision}),
                 );
             }
             "answer" => {
@@ -259,7 +271,7 @@ impl Vault {
                     return Err("disabled".into());
                 }
                 let time = chrono::DateTime::from_timestamp(now(), 0).ok_or("time")?;
-                self.insert(&[json!({"source":source,"id":hex::encode(random::<16>()),"role":"user","time":time.to_rfc3339(),"text":field(v,"text")?})])?;
+                self.receive(&json!({"source":source,"id":hex::encode(random::<16>()),"role":"user","time":time.to_rfc3339(),"text":field(v,"text")?}))?;
             }
             "native-grant" => {
                 let id = field(v, "source")?;
@@ -297,6 +309,14 @@ impl Vault {
                     "UPDATE entries SET body=NULL WHERE source=? AND id=?",
                     params![field(v, "source")?, field(v, "id")?],
                 )?;
+                let source = field(v, "source")?;
+                if self
+                    .receipts
+                    .get(source)
+                    .is_some_and(|(id, _)| v["id"] == *id)
+                {
+                    self.receipts.remove(source);
+                }
             }
             "import" => {
                 let items: Vec<_> = v["entries"]
@@ -373,9 +393,9 @@ impl Vault {
             "user",
             text
         ]))?));
-        self.insert(&[
-            json!({"source":source,"text":text,"time":time.to_rfc3339(),"role":"user","id":id}),
-        ])?;
+        self.receive(
+            &json!({"source":source,"text":text,"time":time.to_rfc3339(),"role":"user","id":id}),
+        )?;
         Ok(json!({"ok":true}))
     }
     fn signed(&self, v: Value) -> Value {
@@ -469,7 +489,12 @@ impl Vault {
             {
                 return Ok(json!({"status":"denied"}));
             }
-            self.insert(std::slice::from_ref(item))?;
+            if msg["delivery"] == "automatic" {
+                self.receive(item)?;
+            } else {
+                // Explicit imports and older extensions have no delivery marker.
+                self.insert(std::slice::from_ref(item))?;
+            }
         } else if op != "status" {
             return Err("command".into());
         }

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct ReviewView: View {
     @ObservedObject var model: Model
+    @State private var showTrend = false
+    @State private var measure = TrendMeasure.expressed
     @State private var analysis: AnalysisPreview?
     private var archive: Bool { model.section == .entries }
 
@@ -83,12 +85,44 @@ struct ReviewView: View {
                     Button("请千问复盘…") { analysis = AnalysisPreview(summary:report.summary) }
                 }
             }
-            if model.weekly {
-                DisclosureGroup("本周与上周") {
-                    Text(report.summary).lineSpacing(5).frame(maxWidth:.infinity,alignment:.leading).padding(.top,8)
-                }.foregroundStyle(.secondary)
-            }
         }
+        if model.weekly {
+            DisclosureGroup("四周变化",isExpanded:$showTrend) {
+                if showTrend { trend(report) }
+            }.foregroundStyle(.secondary)
+        }
+    }
+
+    private func trend(_ report:ReviewPeriod) -> some View {
+        let weeks = report.fourWeeks(model.state.entries)
+        let now = Date()
+        return VStack(alignment:.leading,spacing:12) {
+            Picker("查看",selection:$measure) {
+                ForEach(TrendMeasure.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+            }.labelsHidden().pickerStyle(.segmented).frame(maxWidth:360)
+            ForEach(weeks) { week in
+                let last = report.calendar.date(byAdding:.day,value:-1,to:week.end)!
+                let format = Date.FormatStyle().month(.twoDigits).day(.twoDigits)
+                let interval = week.start.formatted(format) + " – " + last.formatted(format)
+                HStack(spacing:12) {
+                    Button(interval) { model.day = week.start }
+                        .buttonStyle(.link).monospacedDigit().frame(width:120,alignment:.leading)
+                        .help("查看这周的原话")
+                    if let ratio = week.ratio(measure) {
+                        ProgressView(value:ratio).accessibilityLabel(measure.rawValue)
+                        Text("\(measure.count(in:week.review)) / \(week.review.total)")
+                            .monospacedDigit().frame(minWidth:85,alignment:.trailing)
+                    } else {
+                        Spacer()
+                        Text(week.start > now ? "未开始" : "无记录")
+                    }
+                    Text(week.start <= now && now < week.end ? "进行中" : "")
+                        .font(.caption).frame(width:44)
+                }
+            }
+            Text("每周符合该描述的原话数 / 当周收录数。选择日期可回看那一周。")
+                .font(.caption)
+        }.padding(.vertical,10)
     }
 
     private func reset() {

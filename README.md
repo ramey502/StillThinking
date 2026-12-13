@@ -20,11 +20,11 @@ A two-word reply can follow half an hour of careful checking. The message alone 
 
 ![Weekly review with two fictional Codex messages about a product launch](docs/week.png)
 
-In one message you choose a staged rollout and ask AI to carry it out. In the other you set a spending limit and let AI choose a plan. Both show your judgment. The two requests give AI different responsibilities.
+In one message you choose a staged rollout and ask AI to carry it out. In the other you set a spending limit and let AI choose a plan. Both show your judgment. The two requests give AI different responsibilities. Expand **四周变化** to compare the proportion of messages in each category. Weeks without records have no percentage. Select a date range to revisit that week.
 
 ## Choose your sources once
 
-In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. The screen shown here is from 0.7.2. The 0.6.1 download still has the previous interface.
+In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. The screenshot uses the 0.7.3 source build. The 0.6.1 download still has the previous interface.
 
 | Source | How it works |
 | --- | --- |

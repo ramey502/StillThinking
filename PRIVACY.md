@@ -11,7 +11,7 @@ OwnReason is a personal journal. Use it for your own work on a device you contro
 | Codex and WorkBuddy | Each tool has its own opt-in submission hook. The journal stores user text, time, source and a deduplication ID. | Review the hook in the corresponding client, toggle the source in the app and remove the hook to stop invoking the helper. |
 | DeepSeek Harness | A local plugin passes text from claimed inbox items with an explicit user role and user source. It skips attachment blocks, tools, ambiguous sources and relays. | Enable the separate source and load the plugin in the desktop profile. Remove its configuration to stop invoking it. |
 
-The local bridge supports `--connection-status` for troubleshooting. It shows source switches, authorized and disabled websites, pause state and record counts. It never prints journal entries, device identifiers or keys. Disabling a source stops storage. Remove its external hook or plugin to stop the helper from being invoked.
+The local bridge supports `--connection-status` for troubleshooting. It shows source switches, authorized and disabled websites, pause state, record counts and the last automatic delivery time per submission tool or website since launch, including test deliveries. The receipt linking that time to a message is held in memory only. Imports, restores and duplicate deliveries do not refresh it. The four-week comparison stays on the device. It never prints journal entries, device identifiers or keys. Disabling a source stops storage. Remove its external hook or plugin to stop the helper from being invoked.
 
 ## Optional Qwen review
 

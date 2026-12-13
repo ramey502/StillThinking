@@ -31,13 +31,14 @@ extension Entry {
 }
 
 extension Snapshot {
-    func latestMessage(for source:String) -> Date? {
-        entries.lazy.filter { $0.source == source && $0.contributesToReview }.map(\.date).max()
-    }
-
-    func latestMessageLabel(for source:String) -> String {
-        guard let date = latestMessage(for:source) else { return "尚无正式消息" }
-        return "最近一条 " + date.formatted(.dateTime.month().day().hour().minute().second())
+    // A newly delivered item may predate an imported message or arrive after a retry.
+    func latestMessage(for source:String) -> (entry:Entry, received:Date?)? {
+        let rows = entries.lazy.filter { $0.source == source && $0.contributesToReview }
+        if let receipt = receipts?[source], let item = rows.first(where:{ $0.id == receipt.id }) {
+            return (item,receipt.received)
+        }
+        guard let item = rows.max(by:{ $0.time < $1.time }) else { return nil }
+        return (item,nil)
     }
 }
 
@@ -216,5 +217,46 @@ struct ReviewPeriod {
         let prior = InputReview(previous)
         return "所选周（周一至周日，可能未结束）　" + InputReview(entries).tally + "\n前一周　" +
         (prior.total == 0 ? "无记录" : prior.tally)
+    }
+}
+
+// The four-week view is local. It does not extend the two-week model payload.
+enum TrendMeasure: String, CaseIterable {
+    case expressed = "看法或条件", delegated = "委托选择", brief = "简短确认"
+    func count(in review:InputReview) -> Int {
+        switch self {
+        case .expressed: return review.expressed
+        case .delegated: return review.count(.delegate)
+        case .brief: return review.count(.brief)
+        }
+    }
+}
+
+struct ReviewWeek: Identifiable {
+    let start: Date
+    let end: Date
+    let review: InputReview
+    var id: Date { start }
+    func ratio(_ measure:TrendMeasure) -> Double? {
+        guard review.total > 0 else { return nil }
+        return Double(measure.count(in:review)) / Double(review.total)
+    }
+}
+
+extension ReviewPeriod {
+    func fourWeeks(_ all:[Entry]) -> [ReviewWeek] {
+        // Use local calendar boundaries even in weeks with a daylight-saving change.
+        let boundaries = (-3...1).map { calendar.date(byAdding:.day,value:$0 * 7,to:start)! }
+        var buckets = Array(repeating:[Entry](),count:4)
+        for item in all {
+            let date = item.date
+            guard date >= boundaries[0], date < boundaries[4] else { continue }
+            if let index = (0..<4).first(where:{ date < boundaries[$0+1] }) {
+                buckets[index].append(item)
+            }
+        }
+        return buckets.indices.map { index in
+            ReviewWeek(start:boundaries[index],end:boundaries[index+1],review:InputReview(buckets[index]))
+        }
     }
 }

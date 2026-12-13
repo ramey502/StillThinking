@@ -21,6 +21,12 @@ fn connection_status(db: &Vault) -> Result<Value> {
         sources[name] = json!(db.flag(name)?);
     }
     let mut counts = json!({});
+    let mut received = json!({});
+    for (name, (_, at)) in &db.receipts {
+        if browser(name) || SUBMISSIONS.contains(&name.as_str()) {
+            received[name] = json!(at);
+        }
+    }
     let mut rows = db
         .db
         .prepare("SELECT source, count(*) FROM entries WHERE body IS NOT NULL GROUP BY source")?;
@@ -31,7 +37,7 @@ fn connection_status(db: &Vault) -> Result<Value> {
         }
     }
     Ok(
-        json!({"paused":db.flag("paused")?,"switches":sources,"pairedSites":scopes,"blocked":db.blocked()?,"recordCounts":counts}),
+        json!({"paused":db.flag("paused")?,"switches":sources,"pairedSites":scopes,"blocked":db.blocked()?,"recordCounts":counts,"lastReceivedAt":received}),
     )
 }
 

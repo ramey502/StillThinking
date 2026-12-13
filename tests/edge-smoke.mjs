@@ -267,7 +267,14 @@ try {
       await page.page('Page.setWebLifecycleState',{state:'frozen'});
       console.log(source,'Enter + click OK');
     }
+    const receipts = (await admin('state')).receipts;
+    for (const [source] of cases) {
+      assert.equal(typeof receipts[source][1], 'number');
+      assert.ok((await admin('state')).entries.some(e => e.source === source && e.id === receipts[source][0]));
+    }
     assert.equal((await ask('import')).count,1);
+    assert.deepEqual((await admin('state')).receipts, receipts);
+    console.log('Automatic delivery receipts exclude history imports');
     await admin('site',{source:'claude',enabled:false});
     const scoped = (await ask('settings')).desktop;
     assert.equal(scoped.enabled.claude,false);
@@ -326,6 +333,10 @@ try {
     assert.equal(status.recordCounts['deepseek-harness'],1);
     assert.equal(status.recordCounts.workbuddy,1);
     assert.deepEqual(status.pairedSites,[]);
+    for (const source of ['codex', 'workbuddy', 'deepseek-harness', 'doubao', 'deepseek']) {
+      assert.ok(Number.isSafeInteger(status.lastReceivedAt[source]));
+      assert.equal(JSON.stringify(status).includes((await admin('state')).receipts[source][0]), false);
+    }
     assert.equal(JSON.stringify(status).includes('发给'),false);
     console.log('WorkBuddy + packaged Harness plugin, isolated sources and private diagnostics OK');
   }

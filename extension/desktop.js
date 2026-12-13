@@ -105,7 +105,7 @@ async function delivery(link, status, enabled) {
     if (status.status !== 'ready') continue;
     const { local } = await identity();
     const raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: item.iv, additionalData: utf8.encode(link.grant) }, local, item.body);
-    const result = await request(link, 'put', { entry: JSON.parse(new TextDecoder().decode(raw)) });
+    const result = await request(link, 'put', { delivery: 'automatic', entry: JSON.parse(new TextDecoder().decode(raw)) });
     if (result.status !== 'ready') break;
     await queue(s => s.delete(item.id));
   }

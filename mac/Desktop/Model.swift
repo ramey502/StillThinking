@@ -116,7 +116,18 @@ enum SubmissionApp: String, CaseIterable {
     }
 }
 
+struct DeliveryReceipt: Decodable {
+    let id: String
+    let received: Date
+    init(from decoder:Decoder) throws {
+        var pair = try decoder.unkeyedContainer()
+        id = try pair.decode(String.self)
+        received = Date(timeIntervalSince1970:try pair.decode(TimeInterval.self))
+    }
+}
+
 struct Snapshot: Decodable {
+    var receipts: [String:DeliveryReceipt]?
     var paused = false, codex = false, workbuddy = false, harness = false
     var version = 0
     var blocked: [String] = []

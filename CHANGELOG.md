@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3 · Local preview
+
+- Verify the latest message from a source on demand. Distinguish an automatic delivery this session from historical records. The matching Edge connector marks automatic deliveries.
+- Compare four calendar weeks locally, with links to each week and a separate state for weeks without data. Optional Qwen requests still cover two weeks.
+
 ## 0.7.2 · Local preview
 
 - Use OwnReason as the app name and 原话簿 for the searchable archive. Keep the same app identifier and data paths.
