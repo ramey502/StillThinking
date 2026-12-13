@@ -9,11 +9,11 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
     @StateObject private var model = Model()
     @Environment(\.openWindow) private var openWindow
     var body: some Scene {
-        Window("OwnReason", id:"journal") {
+        Window("OwnReason · 原话簿", id:"journal") {
             Journal(model:model).frame(minWidth:740,minHeight:475)
                 .tint(brand)
         }.defaultSize(width:890,height:600)
-        MenuBarExtra("OwnReason", systemImage:model.state.paused ? "pause.circle" : "safari") {
+        MenuBarExtra("OwnReason · 原话簿", systemImage:model.state.paused ? "pause.circle" : "safari") {
             Button("打开 OwnReason") {
                 openWindow(id:"journal")
                 NSApp.activate(ignoringOtherApps:true)

@@ -1,4 +1,4 @@
-# OwnReason 主见
+# OwnReason 原话簿
 
 **When you tell an AI to go ahead, what have you agreed to?**
 
