@@ -1,15 +1,26 @@
 import SwiftUI
 
-struct DayNavigation: View {
+struct ReviewNavigation: View {
     @Binding var day: Date
+    let period:ReviewPeriod
     let shift: (Int) -> Void
     @State private var calendarOpen = false
+
+    private var weekly:Bool { period.days.count == 7 }
+    private var title:String {
+        if weekly, let last = period.days.last {
+            let start = period.start.formatted(.dateTime.year().month().day())
+            let end = last.formatted(.dateTime.month().day())
+            return start + " — " + end
+        }
+        return day.formatted(.dateTime.year().month().day().weekday(.wide))
+    }
 
     var body: some View {
         HStack(spacing:13) {
             Button { calendarOpen.toggle() } label: {
                 HStack(spacing:6) {
-                    Text(day.formatted(.dateTime.year().month().day().weekday(.wide)))
+                    Text(title)
                         .font(.headline)
                     Image(systemName:"chevron.down").font(.caption2).foregroundStyle(.secondary)
                 }
@@ -20,9 +31,10 @@ struct DayNavigation: View {
                         .onChange(of:day) { _ in calendarOpen = false }
                 }
             Spacer()
-            Button { shift(-1) } label: { Image(systemName:"chevron.left") }.help("前一天")
-            Button("今天") { day = Date() }.disabled(Calendar.current.isDateInToday(day))
-            Button { shift(1) } label: { Image(systemName:"chevron.right") }.help("后一天")
+            Button { shift(-1) } label: { Image(systemName:"chevron.left") }.help(weekly ? "上一周" : "前一天")
+            Button(weekly ? "本周" : "今天") { day = Date() }
+                .disabled(period.start <= Date() && Date() < period.end)
+            Button { shift(1) } label: { Image(systemName:"chevron.right") }.help(weekly ? "下一周" : "后一天")
         }.padding(.horizontal,28).padding(.vertical,15)
     }
 }
@@ -31,13 +43,13 @@ struct DailyReview: View {
     @ObservedObject var model:Model
     let period:ReviewPeriod
     let chooseThread:() -> Void
-    @State private var focus:String?
     @State private var showChecks = false
 
     var body: some View {
-        let review = InputReview(period.entries)
         let threads = CodexConversation.active(in:period,all:model.state.entries)
-        let moments = DailyFocus.all(in:period,moments:DecisionMoment.inPeriod(period,threads:threads))
+        let digest = ReviewDigest(period:period,threads:threads)
+        let review = digest.review
+        let moments = digest.highlights
         if review.total == 0 {
             VStack(alignment:.leading,spacing:12) {
                 Text("这一天还没有收到原话").font(.title2.bold())
@@ -48,25 +60,29 @@ struct DailyReview: View {
                 }
             }.padding(.vertical,24)
         } else {
-            let current = moments.first(where:{ $0.id == focus }) ?? moments.first
+            let current = moments.first(where:{ $0.id == model.dailyFocusID }) ?? moments.first
             VStack(alignment:.leading,spacing:18) {
                 HStack {
-                    Text("\(review.total) 条原话").foregroundStyle(.secondary)
-                    if !threads.isEmpty {
-                        Text("·  \(threads.count) 段 Codex 对话可对照").foregroundStyle(.secondary)
+                    Text("当天 \(review.total) 条原话").foregroundStyle(.secondary)
+                    if let first = current?.entries.first, first.date < period.start {
+                        Text("·  含更早的对照").foregroundStyle(.secondary)
                     }
                     Spacer()
                     if moments.count > 1, let current,
                        let index = moments.firstIndex(where:{ $0.id == current.id }) {
-                        Button { focus = moments[index-1].id } label: {
+                        Button { model.dailyFocusID = moments[index-1].id } label: {
                             Image(systemName:"chevron.left")
                         }.disabled(index == 0).help("上一件事")
                         Text("\(index+1) / \(moments.count)").monospacedDigit()
-                        Button { focus = moments[index+1].id } label: {
+                        Button { model.dailyFocusID = moments[index+1].id } label: {
                             Image(systemName:"chevron.right")
                         }.disabled(index+1 == moments.count).help("下一件事")
                     }
                 }.font(.callout)
+                if !digest.overview.isEmpty && !moments.isEmpty && review.total > 1 {
+                    Text(digest.overview).font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal:false,vertical:true)
+                }
                 VStack(alignment:.leading,spacing:9) {
                     Text(verbatim:current?.title ?? review.headline)
                         .font(.system(size:26,weight:.semibold,design:.serif))
@@ -83,11 +99,12 @@ struct DailyReview: View {
                     }
                 }.id(current?.id).padding(.top,3)
                 Divider()
-                HStack {
+                HStack(spacing:18) {
                     Button("当天原话") { model.section = .entries }.buttonStyle(.link)
+                    Button("看这一周") { model.section = .week }.buttonStyle(.link)
                     Spacer()
-                    if period.entries.contains(where:{ $0.source == "codex" && $0.contributesToReview }) {
-                        Button("复盘 Codex 对话…",action:chooseThread)
+                    if !threads.isEmpty {
+                        Button("回顾 Codex 对话…",action:chooseThread)
                     }
                 }
                 if let checks = CheckExample.latest(in:period,all:model.state.entries),

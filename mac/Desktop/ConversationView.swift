@@ -8,7 +8,7 @@ struct ConversationPicker: View {
     var body: some View {
         VStack(alignment:.leading,spacing:16) {
             HStack {
-                Text("复盘 Codex 对话").font(.title2.bold())
+                Text("回顾 Codex 对话").font(.title2.bold())
                 Spacer()
                 Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -102,7 +102,7 @@ private struct ConversationPreview: View {
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }
             HStack {
-                Text("展开原话核对。关闭后不保存本次复盘。").foregroundStyle(.secondary)
+                Text("展开原话核对。关闭后不保存本次回顾。").foregroundStyle(.secondary)
                 Spacer()
                 Button("选择原话与分析方式…") {
                     self.report = nil
@@ -146,7 +146,7 @@ private struct ConversationPreview: View {
             HStack {
                 Spacer()
                 if running != nil { ProgressView().controlSize(.small) }
-                Button(method == .cloud ? "发送 \(selected.count) 条原话并分析" : "在本机复盘") {
+                Button(method == .cloud ? "发送 \(selected.count) 条原话并分析" : "在本机回顾") {
                     if method == .rules {
                         analyzed = selected.map(\.text)
                         report = LocalReview(lines:analyzed).report

@@ -26,13 +26,15 @@ In 0.9.1, the daily and local Codex reviews quote reasons, prerequisites and acc
 
 ## Who made the call?
 
-![Weekly review with two fictional Codex messages about a product launch](docs/week.png)
+![Weekly review with fictional decisions about an export format and a spending limit](docs/week.png)
 
-In one message you choose a staged rollout and ask AI to carry it out. In the other you set a spending limit and let AI choose a plan. Both show your judgment. The two requests give AI different responsibilities. Expand **四周变化** to compare the proportion of messages in each category. Weeks without records have no percentage. Select a date range to revisit that week.
+In 0.10.0, the week lists days with submissions. Here, the user set a budget, left a choice to AI, switched from PDF to Excel and reported checking two refunds. Open an item to see that day's evidence. Choose **看这一周** to return. Only a linked Codex conversation can supply earlier context for a change, which counts on the date of the later message. A reported check does not establish that the result passed.
+
+Expand **四周变化** to compare proportions over four weeks. Weeks without records have no percentage. Select a date range to revisit that week.
 
 ## Choose your sources once
 
-In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. The weekly screenshot uses the 0.7.3 source build. The 0.6.1 download still has the previous interface.
+In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. Screenshots use the 0.10.0 source build. The 0.6.1 download still has the previous interface.
 
 | Source | How it works |
 | --- | --- |
@@ -50,7 +52,7 @@ Leave web capture collapsed if you only use apps. Ordinary Edge tabs require the
 
 Local wording rules identify brief confirmations, questions, task requests, delegated choices, opinions and checks. Unfamiliar wording stays unclassified. There is no score for intelligence, effort or dependence.
 
-From 0.8.0, **复盘 Codex 对话…** groups new Codex messages by a local pseudonymous session tag. Review up to twelve of your messages from one conversation, deselect sensitive ones, then ask the on-device model where available. From 0.8.1, an offline review opens automatically. It distinguishes requests, plans and self-reported checks, with expandable references to the original submissions. Only an explicit switch to Qwen and a separate confirmation send the selected original text to the cloud. Each observation links back to local messages. Older ungrouped messages remain in the archive.
+From 0.8.0, **回顾 Codex 对话…** groups new Codex messages by a local pseudonymous session tag. Review up to twelve of your messages from one conversation, deselect sensitive ones, then ask the on-device model where available. From 0.8.1, an offline review opens automatically. It distinguishes requests, plans and self-reported checks, with expandable references to the original submissions. Only an explicit switch to Qwen and a separate confirmation send the selected original text to the cloud. Each observation links back to local messages. Older ungrouped messages remain in the archive.
 
 ![Offline review of a fictional conversation about checking refund amounts](docs/conversation.png)
 

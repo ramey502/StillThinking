@@ -66,6 +66,7 @@ struct Reflection: Decodable {
 }
 struct Entry: Identifiable, Decodable {
     let id, source, time, text: String
+    var timeKey: String { source + ":" + id }
     let reflection: Reflection?
     var conversation: String? = nil
     var date: Date { Self.format.date(from: time) ?? .distantPast }
@@ -152,7 +153,15 @@ enum JournalSection: String, Hashable {
     @Published var hostInstalled = false
     @Published var startup = SMAppService.mainApp.status == .enabled
     @Published var ready = false
-    @Published var day = Date()
+    @Published var day = Date() {
+        didSet { if !Calendar.current.isDate(day,inSameDayAs:oldValue) { dailyFocusID = nil } }
+    }
+    @Published var dailyFocusID:String?
+    func openDay(_ date:Date, focus:String?) {
+        day = date
+        section = .day
+        dailyFocusID = focus
+    }
     @Published var filter = ""
     @Published var section: JournalSection? = .day {
         didSet {

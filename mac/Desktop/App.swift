@@ -51,7 +51,7 @@ struct Journal: View {
                     Divider()
                     VStack(alignment:.leading,spacing:2) {
                         Text("OwnReason").font(.headline)
-                        Text("AI 协作复盘").font(.caption).foregroundStyle(.secondary)
+                        Text("AI 协作回顾").font(.caption).foregroundStyle(.secondary)
                     }
                     Button(model.state.paused ? "恢复收录" : "暂停收录") {
                         model.toggle("paused", !model.state.paused)
@@ -149,7 +149,6 @@ struct Journal: View {
         }.formStyle(.grouped)
     }
 }
-extension Entry { var timeKey: String { source + ":" + id } }
 
 private struct RecentMessage: View {
     let state: Snapshot

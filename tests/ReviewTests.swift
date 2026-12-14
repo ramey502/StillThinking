@@ -175,6 +175,43 @@ struct ReviewTests {
         precondition(focus([coded(single.text,prior.time),coded("同意",monday.time),
                             coded(single.text,next.time),coded(single.text,monday.time,keyB,source:"mac-deepseek")]).isEmpty)
         print("Explicit rationale, conditions, criteria, quotes, unsupported inferences and attribution OK")
+        func digest(_ rows:[Entry],_ date:Date = monday.date,_ weekly:Bool = true) -> ReviewDigest {
+            let p = ReviewPeriod(rows,day:date,weekly:weekly,zone:shanghai)
+            return ReviewDigest(period:p,threads:CodexConversation.active(in:p,all:rows))
+        }
+        let bounded = coded("你来定，前提是不能超过 500 元。",tuesday.time)
+        let selfReported = item(sunday.time,"我核对了三笔退款，金额不符。")
+        let checkRequest = coded("请你检查导出文件。",sunday.time)
+        let dailyRows = [dateA,withBasis,bounded,selfReported,checkRequest,coded("继续。",tuesday.time),
+                         coded("原话簿自动接入自检 CX-1",sunday.time),coded("我决定取消",next.time)]
+        let weeklyDigest = digest(dailyRows)
+        precondition(weeklyDigest.review.total == 5 && weeklyDigest.days.map(\.count) == [1,2,2])
+        precondition(weeklyDigest.guided == 1 && weeklyDigest.changes == 1 && weeklyDigest.reported == 1)
+        precondition(weeklyDigest.days.first?.highlights.first?.entries.map(\.id) == [dateA.id,withBasis.id])
+        precondition(weeklyDigest.days[1].highlights.count == 1 && weeklyDigest.days[1].highlights[0].detail.contains("500"))
+        precondition(weeklyDigest.days[2].highlights.first?.entries.first?.id == selfReported.id)
+        for day in weeklyDigest.days {
+            let dayDigest = digest(dailyRows,day.date,false)
+            precondition(dayDigest.review.total == day.count)
+            precondition(day.highlights.allSatisfy { target in dayDigest.highlights.contains { $0.id == target.id } })
+        }
+        let noEvidence = digest([coded("同意",monday.time),coded("我觉得可以继续。",monday.time)])
+        precondition(digest([coded("好的，我认为可以继续原来的计划",sunday.time)]).highlights.isEmpty)
+        precondition(digest([coded("我决定选方案A。我觉得可以继续。",sunday.time)]).highlights.count == 1)
+        precondition(noEvidence.highlights.isEmpty && noEvidence.changes == 0 && noEvidence.guided == 0)
+        precondition(digest([coded("同意",prior.time),coded("同意",next.time)]).days.isEmpty)
+        let checksOnly = digest([checkRequest,coded("我会自己检查。",tuesday.time),coded("好的",sunday.time)])
+        precondition(checksOnly.reported == 0 && checksOnly.guided == 0)
+        let distinct = digest([coded("我选择方案A",prior.time),coded("我选择方案B",monday.time,keyB)])
+        precondition(distinct.changes == 0)
+        let weekScope = digest([coded("支持批量导出",prior.time),coded("暂时不做批量导出",monday.time)])
+        precondition(weekScope.changes == 0 && weekScope.adjustments == 1)
+        let evidenceOnly = digest([coded("你来定吧",monday.time),coded("前提是支持离线使用",tuesday.time)])
+        precondition(evidenceOnly.guided == 0 && evidenceOnly.reported == 0)
+        let inQuestion = digest([coded("我选择方案A",prior.time),coded("是否选方案B？",monday.time)])
+        precondition(inQuestion.changes == 0 && inQuestion.headline.contains("又问起"))
+        precondition(digest([coded("> 你来决定，前提是不收钱",monday.time)]).highlights.isEmpty)
+        print("Weekly digest, day links, cross-week evidence, guarded delegation and reported checks OK")
         let root = coded("我认为先验收",prior.time)
         let hidden = coded("不发送的内容",monday.time)
         let tail = coded("同意，但先核对",monday.time)

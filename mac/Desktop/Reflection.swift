@@ -52,7 +52,7 @@ struct MessageCues {
     init(_ text:String) {
         // Skip common quoted examples, code, questions and indirect mentions.
         let plain = text.lowercased().replacingOccurrences(
-            of:#"(?s)【[^】]*】|“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"|\x60[^\x60]*\x60"#,
+            of:#"(?ms)^\s*>[^\n]*|\x60{3}.*?\x60{3}|【[^】]*】|“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*"|\x60[^\x60]*\x60"#,
             with:" ",options:.regularExpression)
             .trimmingCharacters(in:.whitespacesAndNewlines)
         line = plain
@@ -71,6 +71,11 @@ struct MessageCues {
     }
 
     var position: Wording? {
+        // A general go-ahead is not a stated preference. Preserve any
+        // independent constraint or view elsewhere in the same message.
+        let line = self.line.replacingOccurrences(
+            of:#"(?:我觉得|我认为)(?:可以|能够|能|就)?(?:继续|照做|接着做|这样做|执行)(?:你(?:的)?|原来(?:的)?|之前(?:的)?|这个|原)?(?:规划|计划|方案|建议)?(?:吧|做吧|干吧)?(?=[，,。！!？?\s]|$)"#,
+            with:" ",options:.regularExpression)
         if ["我核对了","我核对过","我已核对","我查过","我验证了","我比较了","我试过","验收标准是","必须满足","前提是","条件是","预算不能超过","我的理由是",
             "i checked ","i verified ","acceptance criteria"].contains(where:line.contains)
             || (line.contains("先") && ["再决定","再上线","再发布","再合并"].contains(where:line.contains)) {

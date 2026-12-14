@@ -15,8 +15,8 @@ struct ReviewView: View {
     var body: some View {
         let report = ReviewPeriod(model.state.entries,day:model.day,weekly:model.weekly)
         VStack(spacing:0) {
-            if !archive && !model.weekly {
-                DayNavigation(day:$model.day,shift:shift)
+            if !archive {
+                ReviewNavigation(day:$model.day,period:report,shift:shift)
             } else {
                 HStack(spacing:12) {
                     Button { shift(-1) } label: { Image(systemName:"chevron.left") }.help("上一期")
@@ -24,15 +24,10 @@ struct ReviewView: View {
                     Button { shift(1) } label: { Image(systemName:"chevron.right") }.help("下一期")
                     Button(model.weekly ? "本周" : "今天") { model.day = Date() }
                     Spacer()
-                    if archive {
-                        Picker("范围",selection:$model.weekly) {
-                            Text("日").tag(false)
-                            Text("周").tag(true)
-                        }.labelsHidden().pickerStyle(.segmented).frame(width:90)
-                    } else if model.weekly {
-                        Text("\(report.start.formatted(.dateTime.month().day())) — \(report.days.last!.formatted(.dateTime.month().day()))")
-                            .foregroundStyle(.secondary)
-                    }
+                    Picker("范围",selection:$model.weekly) {
+                        Text("日").tag(false)
+                        Text("周").tag(true)
+                    }.labelsHidden().pickerStyle(.segmented).frame(width:90)
                 }.padding(.horizontal,26).padding(.vertical,16)
             }
             Divider()
@@ -41,14 +36,18 @@ struct ReviewView: View {
                     if archive {
                         records(report)
                     } else if model.weekly {
-                        overview(report,review:InputReview(report.entries))
+                        WeeklyReview(model:model,period:report,chooseThread:{ conversationPicker = true },
+                                     showSummary:{ analysis = AnalysisPreview(summary:report.summary) })
+                        DisclosureGroup("四周变化",isExpanded:$showTrend) {
+                            if showTrend { trend(report) }
+                        }.foregroundStyle(.secondary)
                     } else {
                         DailyReview(model:model,period:report) { conversationPicker = true }
                     }
                 }
                 .padding(.vertical,30).padding(.horizontal,34)
                 .frame(maxWidth:825,alignment:.leading).frame(maxWidth:.infinity)
-            }.id(report.start)
+            }.id(report.start).id(model.section)
         }
         .onChange(of:model.weekly) { _ in reset() }
         .onChange(of:model.day) { _ in reset() }
@@ -57,64 +56,6 @@ struct ReviewView: View {
             ConversationPicker(threads:CodexConversation.active(in:report,all:model.state.entries))
         }
         .sheet(item:$analysis) { preview in AnalysisSheet(preview:preview) }
-    }
-
-    @ViewBuilder private func overview(_ report:ReviewPeriod,review:InputReview) -> some View {
-        if review.total == 0 {
-            VStack(alignment:.leading,spacing:13) {
-                Text(model.weekly ? "这一周还没有收录的对话" : "这一天还没有收录的对话")
-                    .font(.title2.weight(.medium))
-                Text("接入后，你发给 AI 的文字会自动出现在这里。")
-                    .foregroundStyle(.secondary)
-                Button("查看收录来源") { model.section = .sources }
-                if !report.entries.isEmpty {
-                    Button("查看手记和测试记录") { model.section = .entries }.buttonStyle(.link)
-                }
-            }.padding(.vertical,24)
-        } else {
-            VStack(alignment:.leading,spacing:12) {
-                Text(review.headline).font(.system(size:24,weight:.semibold,design:.serif))
-                    .fixedSize(horizontal:false,vertical:true)
-                Text(review.observation).foregroundStyle(.secondary).lineSpacing(4)
-            }
-            let examples = review.examples
-            ForEach(examples.isEmpty ? Array(report.entries.filter(\.contributesToReview).prefix(1)) : examples,id:\.timeKey) { item in
-                VStack(alignment:.leading,spacing:8) {
-                    Text("\(labels[item.source] ?? item.source)　\(item.date.formatted(.dateTime.month().day().hour().minute()))")
-                        .font(.callout).foregroundStyle(.secondary)
-                    Text(item.text).font(.title3).lineSpacing(4).lineLimit(4).textSelection(.enabled)
-                }.padding(.leading,16).overlay(alignment:.leading) {
-                    Rectangle().fill(Color.accentColor.opacity(0.65)).frame(width:2)
-                }
-            }
-            if let example = CheckExample.latest(in:report,all:model.state.entries) {
-                DisclosureGroup("查看核对过程") {
-                    VStack(alignment:.leading,spacing:10) {
-                        Text(example.observation).font(.headline)
-                        ForEach(example.examples,id:\.timeKey) { entry in
-                            Text(entry.date.formatted(date:.abbreviated,time:.shortened)).foregroundStyle(.secondary)
-                            Text(verbatim:entry.text).textSelection(.enabled).lineSpacing(3)
-                        }
-                    }.frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,8)
-                }
-            }
-            Divider()
-            HStack {
-                Button("查看原话簿") { model.section = .entries }.buttonStyle(.link)
-                Spacer()
-                if report.entries.contains(where:{ $0.source == "codex" && $0.contributesToReview }) {
-                    Button("复盘 Codex 对话…") { conversationPicker = true }
-                }
-                if model.weekly {
-                    Button("千问看统计…") { analysis = AnalysisPreview(summary:report.summary) }
-                }
-            }
-        }
-        if model.weekly {
-            DisclosureGroup("四周变化",isExpanded:$showTrend) {
-                if showTrend { trend(report) }
-            }.foregroundStyle(.secondary)
-        }
     }
 
     private func trend(_ report:ReviewPeriod) -> some View {

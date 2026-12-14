@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 · Local preview
+
+- Link the weekly summary to dated daily evidence for stated choices, changes, delegation and reported checks. Keep older supporting quotes out of the current period's message totals.
+- Use 回顾 consistently throughout the interface. Retain local four-week trends, the collapsible sidebar and the optional counts-only model request.
+
 ## 0.9.1 · Local preview
 
 - Surface the user's stated reasons, prerequisites and acceptance criteria in the daily and local Codex reviews. Keep each excerpt with its original message and avoid assigning earlier reasons to brief confirmations.

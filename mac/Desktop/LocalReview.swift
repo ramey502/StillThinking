@@ -66,7 +66,7 @@ struct LocalReview {
                 } else {
                     add("你提出了核对要求。",[last])
                 }
-                unknown = "这几条原话尚未说明你是否亲自核对过。"
+                unknown = "在这次请求之后，原话里尚未看到你亲自核对的结果。"
             }
         }
         verification = findings.first
