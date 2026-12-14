@@ -61,6 +61,43 @@ struct ReviewTests {
         ]
         precondition(snapshot.approvedSites == ["deepseek","doubao"])
         print("App names, web sources, period filters and authorized sites OK")
+        let keyA = String(repeating:"a",count:64)
+        let keyB = String(repeating:"b",count:64)
+        func coded(_ label:String, _ ts:String, _ key:String? = keyA, source:String = "codex") -> Entry {
+            Entry(id:UUID().uuidString,source:source,time:ts,text:label,
+                  reflection:Reflection(kind:"checked",note:"not-a-prompt"), conversation:key)
+        }
+        let root = coded("我认为先验收",prior.time)
+        let hidden = coded("不发送的内容",monday.time)
+        let tail = coded("同意，但先核对",monday.time)
+        let sampleRows = [root,hidden,tail,coded("越界",next.time),coded("旧数据",monday.time,nil),
+                          coded("另一个会话",monday.time,keyB),coded("不同来源",monday.time,keyA,source:"workbuddy"),
+                          coded("原话簿自动接入自检 CX-1",tuesday.time)]
+        let active = CodexConversation.active(in:ReviewPeriod(sampleRows,day:monday.date,weekly:true,zone:shanghai),all:sampleRows)
+        precondition(active.count == 1 && active[0].entries.map(\.id) == [root.id,hidden.id,tail.id])
+        let input = try SemanticInput(active[0],excluding:[hidden.id])
+        precondition(input.lines == [root.text,tail.text])
+        let requestBody = try input.request(key:"test-only-key")
+        let decoded = try JSONSerialization.jsonObject(with:requestBody.httpBody!) as! Object
+        let wire = (decoded["messages"] as! [[String:String]])[1]["content"]!
+        let rows = try JSONSerialization.jsonObject(with:Data(wire.utf8)) as! [Object]
+        precondition(rows.count == 2 && rows[0]["n"] as? Int == 1 && rows[1]["n"] as? Int == 2)
+        precondition(rows.map { $0["text"] as! String } == input.lines && rows.allSatisfy { $0.count == 2 })
+        for value in ["not-a-prompt","test-only-key",root.id,keyA,"codex","2026-","不发送的内容"] {
+            precondition(!String(decoding:requestBody.httpBody!,as:UTF8.self).contains(value))
+        }
+        let valid = #"{"findings":[{"observation":"提出条件","evidence":[1,2]}],"unknown":"是否落实"}"#
+        let semantic = try input.parse(valid)
+        precondition(semantic.findings[0].evidence == [1,2])
+        for list in ["[0]","[3]","[2,2]","[]","[-1]"] {
+            precondition((try? input.parse(valid.replacingOccurrences(of:"[1,2]",with:list))) == nil)
+        }
+        precondition((try? SemanticInput(active[0],excluding:[hidden.id,root.id])) == nil)
+        precondition((try? SemanticInput(.init(id:keyA,entries:[root,coded("串话",monday.time,keyB)]))) == nil)
+        precondition((try? SemanticInput(.init(id:keyA,entries:[root,coded(String(repeating:"字",count:6000),monday.time)]))) == nil)
+        let limited = try SemanticInput(.init(id:keyA,entries:(0..<14).map { coded(String($0),monday.time) }))
+        precondition(limited.lines.count == 12 && limited.lines.first == "2")
+        print("Codex grouping across dates, selection privacy, turn order, context limits and evidence checks OK")
         let approval = item(monday.time,"太棒了，继续干吧！")
         let revisit = item(tuesday.time,"秘密项目", "revisit")
         let sample = ReviewPeriod([approval,revisit,prior],day:tuesday.date,weekly:true,zone:shanghai)

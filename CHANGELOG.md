@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 · Local preview
+
+- Group new Codex submissions within each local library using a keyed session tag. Existing entries remain available without inferred grouping.
+- Preview a conversation, select user messages and check the evidence behind model observations. The default is on-device analysis where available. Sending original text to Qwen requires a separate confirmation. The weekly counts action stays separate.
+
 ## 0.7.3 · Local preview
 
 - Verify the latest message from a source on demand. Distinguish an automatic delivery this session from historical records. The matching Edge connector marks automatic deliveries.

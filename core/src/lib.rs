@@ -79,6 +79,15 @@ fn record(v: &Value) -> Result<Value> {
         .to_utc()
         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let mut result = json!({"source":source,"id":id,"text":text,"time":time,"role":"user"});
+    if source == "codex" {
+        if let Some(group) = v["conversation"].as_str().filter(|s| {
+            s.len() == 64
+                && s.bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        }) {
+            result["conversation"] = json!(group);
+        }
+    }
     if !v["reflection"].is_null() {
         result["reflection"] = reflection(&v["reflection"])?;
     }
@@ -92,6 +101,7 @@ struct Pending {
 pub struct Vault {
     db: Connection,
     signing: SigningKey,
+    conversation_key: [u8; 32],
     pending: Option<Pending>,
     revision: u64,
     // One receipt per source, held in memory only. Its ID is for the native UI.
@@ -107,15 +117,22 @@ impl Vault {
  CREATE TABLE IF NOT EXISTS config(name TEXT PRIMARY KEY, value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS devices(pk TEXT PRIMARY KEY, grant_id TEXT NOT NULL, scope TEXT NOT NULL, last INTEGER);
  CREATE TABLE IF NOT EXISTS entries(source TEXT,id TEXT,body TEXT,PRIMARY KEY(source,id));
- INSERT OR IGNORE INTO config VALUES('paused','0'),('codex','0'),('workbuddy','0'),('deepseek-harness','0'),('identity',hex(randomblob(32)));")?;
+ INSERT OR IGNORE INTO config VALUES('paused','0'),('codex','0'),('workbuddy','0'),('deepseek-harness','0'),('identity',hex(randomblob(32))),('conversation_key',hex(randomblob(32)));")?;
         let seed: String =
             db.query_row("SELECT value FROM config WHERE name='identity'", [], |r| {
                 r.get(0)
             })?;
+        let local: String = db.query_row(
+            "SELECT value FROM config WHERE name='conversation_key'",
+            [],
+            |row| row.get(0),
+        )?;
+        let conversation_key = hex::decode(local)?.try_into().map_err(|_| "invalid key")?;
         let signing = SigningKey::from_slice(&hex::decode(seed)?)?;
         Ok(Self {
             db,
             signing,
+            conversation_key,
             pending: None,
             revision: 1,
             receipts: HashMap::new(),
@@ -167,7 +184,7 @@ impl Vault {
     fn all(&self) -> Result<Vec<Value>> {
         let mut q = self
             .db
-            .prepare("SELECT body FROM entries WHERE body IS NOT NULL")?;
+            .prepare("SELECT body FROM entries WHERE body IS NOT NULL ORDER BY rowid")?;
         let mut items = vec![];
         for row in q.query_map([], |row| row.get::<_, String>(0))? {
             items.push(serde_json::from_str(&row?)?)
@@ -330,6 +347,13 @@ impl Vault {
                                 .is_some_and(|s| browser(s) || s == "codex")
                     })
                     .cloned()
+                    .map(|mut item| {
+                        // A legacy plaintext import cannot declare its own Codex group.
+                        if let Some(obj) = item.as_object_mut() {
+                            obj.remove("conversation");
+                        }
+                        item
+                    })
                     .collect();
                 return Ok(json!({"count":self.insert(&items)?}));
             }
@@ -393,9 +417,18 @@ impl Vault {
             "user",
             text
         ]))?));
-        self.receive(
-            &json!({"source":source,"text":text,"time":time.to_rfc3339(),"role":"user","id":id}),
-        )?;
+        let mut item =
+            json!({"source":source,"text":text,"time":time.to_rfc3339(),"role":"user","id":id});
+        if source == "codex" {
+            if let Some(session) = v["session_id"].as_str().filter(|s| valid_id(s)) {
+                use hmac::{Hmac, Mac};
+                let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&self.conversation_key)?;
+                mac.update(b"ownreason/codex/session/v1\0");
+                mac.update(session.as_bytes());
+                item["conversation"] = json!(hex::encode(mac.finalize().into_bytes()));
+            }
+        }
+        self.receive(&item)?;
         Ok(json!({"ok":true}))
     }
     fn signed(&self, v: Value) -> Value {

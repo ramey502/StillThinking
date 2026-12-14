@@ -8,6 +8,23 @@ struct AnalysisPreview: Identifiable {
 // Only a count summary reaches this adapter. No access to Model, entries or credentials on disk.
 enum WeeklyAnalysis {
     static func request(summary:String, key:String) throws -> URLRequest {
+        let guide = """
+        你正在帮助用户回顾使用 AI 的工作方式。只依据提供的汇总，以中文写一句有数字依据的观察，再提一个用户能对照原话回答的问题，共不超过100字。\
+        句式由本机规则粗分，部分记录未分类。上周无数据时不比较。样本少或本周未结束时说明限制。\
+        不臆测动机、工作内容或认知状态，不给依赖程度评分，不用标题、列表、符号标记或建议清单。
+        """
+        return try QwenClient.request(guide:guide,input:summary,key:key,structured:false)
+    }
+    static func read(_ data:Data,status:Int) throws -> String {
+        try QwenClient.read(data,status:status,limit:300)
+    }
+    static func send(_ request:URLRequest) async throws -> String {
+        try await QwenClient.send(request,limit:300)
+    }
+}
+
+enum QwenClient {
+    static func request(guide:String, input:String, key:String, structured:Bool) throws -> URLRequest {
         let token = key.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !token.isEmpty, token.utf8.allSatisfy({ $0 > 32 && $0 < 127 }) else { throw Failure.unavailable }
         var request = URLRequest(url:URL(string:"https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions")!)
@@ -15,18 +32,14 @@ enum WeeklyAnalysis {
         request.timeoutInterval = 30
         request.setValue("Bearer " + token,forHTTPHeaderField:"Authorization")
         request.setValue("application/json",forHTTPHeaderField:"Content-Type")
-        let guide = """
-        你正在帮助用户回顾使用 AI 的工作方式。只依据提供的汇总，以中文写一句有数字依据的观察，再提一个用户能对照原话回答的问题，共不超过100字。\
-        句式由本机规则粗分，部分记录未分类。上周无数据时不比较。样本少或本周未结束时说明限制。\
-        不臆测动机、工作内容或认知状态，不给依赖程度评分，不用标题、列表、符号标记或建议清单。
-        """
-        let body: Object = ["model":"qwen-plus","enable_thinking":false,"max_tokens":256,
-            "messages":[["role":"system","content":guide],["role":"user","content":summary]]]
+        var body: Object = ["model":"qwen-plus","enable_thinking":false,"max_tokens":structured ? 900 : 256,
+            "messages":[["role":"system","content":guide],["role":"user","content":input]]]
+        if structured { body["response_format"] = ["type":"json_object"] }
         request.httpBody = try JSONSerialization.data(withJSONObject:body)
         return request
     }
 
-    static func read(_ data:Data, status:Int) throws -> String {
+    static func read(_ data:Data, status:Int, limit:Int) throws -> String {
         struct Response: Decodable {
             struct Choice: Decodable {
                 struct Message: Decodable { let content:String }
@@ -39,11 +52,11 @@ enum WeeklyAnalysis {
               let first = try JSONDecoder().decode(Response.self,from:data).choices.first,
               first.finish_reason == "stop" else { throw Failure.unavailable }
         let text = first.message.content.trimmingCharacters(in:.whitespacesAndNewlines)
-        guard !text.isEmpty, text.count <= 300 else { throw Failure.unavailable }
+        guard !text.isEmpty, text.count <= limit else { throw Failure.unavailable }
         return text
     }
 
-    static func send(_ request:URLRequest) async throws -> String {
+    static func send(_ request:URLRequest,limit:Int) async throws -> String {
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.httpCookieStorage = nil
@@ -51,7 +64,7 @@ enum WeeklyAnalysis {
         let session = URLSession(configuration:config, delegate:RejectRedirects(), delegateQueue:nil)
         defer { session.invalidateAndCancel() }
         let (data,response) = try await session.data(for:request)
-        return try read(data,status:(response as? HTTPURLResponse)?.statusCode ?? 0)
+        return try read(data,status:(response as? HTTPURLResponse)?.statusCode ?? 0,limit:limit)
     }
 }
 

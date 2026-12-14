@@ -4,6 +4,7 @@ struct ReviewView: View {
     @ObservedObject var model: Model
     @State private var showTrend = false
     @State private var measure = TrendMeasure.expressed
+    @State private var conversationPicker = false
     @State private var analysis: AnalysisPreview?
     private var archive: Bool { model.section == .entries }
 
@@ -46,6 +47,9 @@ struct ReviewView: View {
         .onChange(of:model.weekly) { _ in reset() }
         .onChange(of:model.day) { _ in reset() }
         .onChange(of:model.section) { _ in reset() }
+        .sheet(isPresented:$conversationPicker) {
+            ConversationPicker(threads:CodexConversation.active(in:report,all:model.state.entries))
+        }
         .sheet(item:$analysis) { preview in AnalysisSheet(preview:preview) }
     }
 
@@ -81,8 +85,11 @@ struct ReviewView: View {
             HStack {
                 Button("查看原话簿") { model.section = .entries }.buttonStyle(.link)
                 Spacer()
+                if report.entries.contains(where:{ $0.source == "codex" && $0.contributesToReview }) {
+                    Button("复盘 Codex 对话…") { conversationPicker = true }
+                }
                 if model.weekly {
-                    Button("请千问复盘…") { analysis = AnalysisPreview(summary:report.summary) }
+                    Button("千问看统计…") { analysis = AnalysisPreview(summary:report.summary) }
                 }
             }
         }

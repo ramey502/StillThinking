@@ -42,7 +42,9 @@ Leave web capture collapsed if you only use apps. Ordinary Edge tabs require the
 
 Local wording rules identify brief confirmations, questions, task requests, delegated choices, opinions and checks. Unfamiliar wording stays unclassified. There is no score for intelligence, effort or dependence.
 
-For a second perspective, open **请千问复盘…** in the weekly view. You can inspect the counts for the selected and previous weeks before choosing whether to send them. Qwen is asked for one observation and one question. The request excludes your words, reasons, source names, dates and identifiers.
+From 0.8.0, **复盘 Codex 对话…** groups new Codex messages by a local pseudonymous session tag. Review up to twelve of your messages from one conversation, deselect sensitive ones, then ask the on-device model where available. Only an explicit switch to Qwen and a separate confirmation send the selected original text to the cloud. Each observation links back to local messages. Older ungrouped messages remain in the archive.
+
+For a counts-only review, open **千问看统计…** in the weekly view. You can inspect the counts for the selected and previous weeks before choosing whether to send them. Qwen is asked for one observation and one question. The request excludes your words, reasons, source names, dates and identifiers.
 
 This optional feature uses your own Alibaba Cloud Model Studio Beijing API key and may incur charges. The app saves neither the key nor the answer. Request construction and simulated replies have been tested. A live paid request has not been verified. [Privacy and deletion](PRIVACY.md)
 

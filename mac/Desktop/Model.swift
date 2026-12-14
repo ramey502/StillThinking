@@ -67,6 +67,7 @@ struct Reflection: Decodable {
 struct Entry: Identifiable, Decodable {
     let id, source, time, text: String
     let reflection: Reflection?
+    var conversation: String? = nil
     var date: Date { Self.format.date(from: time) ?? .distantPast }
     private static let format: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()

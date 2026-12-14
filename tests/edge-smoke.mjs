@@ -304,7 +304,10 @@ try {
     await admin('flag',{name:'codex',on:true});
     for(const event of ['UserPromptSubmit','Stop','UserPromptSubmit']) assert.equal(hook(event).status,0);
     assert.deepEqual((await admin('state')).entries.filter(e=>e.source==='codex').map(e=>e.text),['test Codex user']);
-    console.log('Codex bridge prompt only, deduplication OK');
+    const [firstCodex] = (await admin('state')).entries.filter(e=>e.source==='codex');
+    assert.match(firstCodex.conversation, /^[a-f0-9]{64}$/);
+    assert.ok(!JSON.stringify(firstCodex).includes('fixture'));
+    console.log('Codex bridge prompt only, pseudonymous conversation and deduplication OK');
     const runHook = (source, input) => spawnSync(bridge, ['--'+source], {
       env:{...process.env,HOME:temp}, input:JSON.stringify(input), encoding:'utf8',
     });

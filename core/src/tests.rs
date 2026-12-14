@@ -222,3 +222,57 @@ fn receipt_only_after_new_automatic_insert() {
     db.receive(&msg).unwrap();
     assert!(db.receipts.is_empty());
 }
+
+#[test]
+fn codex_conversation_is_local_and_only_for_verified_submissions() {
+    let path = std::env::temp_dir().join(hex::encode(random::<16>()));
+    let mut db = Vault::open(&path, &[7; 32]).unwrap();
+    let make = |session: &str, turn: &str| {
+        json!({"hook_event_name":"UserPromptSubmit",
+        "session_id":session,"turn_id":turn,"prompt":"same input","assistant":"private output"})
+    };
+    let enable = json!({"op":"flag","name":"codex","on":true});
+    db.admin(&enable).unwrap();
+    let first = make("project-private-1", "first");
+    db.submission("codex", &first).unwrap();
+    db.submission("codex", &first).unwrap();
+    drop(db);
+    let mut db = Vault::open(&path, &[7; 32]).unwrap();
+    db.submission("codex", &make("project-private-2", "second"))
+        .unwrap();
+    db.submission("codex", &make("project-private-1", "third"))
+        .unwrap();
+    db.submission("codex", &make("", "empty")).unwrap();
+    db.submission("codex", &make("/not/an/id", "invalid"))
+        .unwrap();
+    let mut reply = make("project-private-1", "fourth");
+    reply["role"] = json!("assistant");
+    assert!(db.submission("codex", &reply).is_err());
+    let rows = db.all().unwrap();
+    assert_eq!(rows.len(), 5);
+    let group = &rows[0]["conversation"];
+    assert_eq!(group.as_str().unwrap().len(), 64);
+    assert_eq!(*group, rows[2]["conversation"]);
+    assert_ne!(*group, rows[1]["conversation"]);
+    assert!(rows[3]["conversation"].is_null() && rows[4]["conversation"].is_null());
+    for secret in ["project-private", "private output", "/not/an/id"] {
+        assert!(!json!(rows).to_string().contains(secret));
+    }
+    let mut isolated = fresh();
+    isolated.admin(&enable).unwrap();
+    isolated.submission("codex", &first).unwrap();
+    assert_ne!(*group, isolated.all().unwrap()[0]["conversation"]);
+    let mut forged = rows[0].clone();
+    forged["id"] = json!("legacy");
+    db.admin(&json!({"op":"import","entries":[forged]}))
+        .unwrap();
+    assert!(db.all().unwrap().last().unwrap()["conversation"].is_null());
+    let saved = db.admin(&json!({"op":"backup"})).unwrap();
+    let mut restored = fresh();
+    restored
+        .admin(&json!({"op":"restore","archive":saved["archive"],"key":saved["key"]}))
+        .unwrap();
+    assert_eq!(db.all().unwrap(), restored.all().unwrap());
+    drop(db);
+    std::fs::remove_file(path).unwrap();
+}

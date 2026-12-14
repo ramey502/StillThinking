@@ -39,9 +39,9 @@ codesign --force --sign - "$bin/bridge"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 if [ -n "$flag" ]; then
-  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/OwnReason-0.7.3-macOS-$(uname -m).zip"
+  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/OwnReason-0.8.0-macOS-$(uname -m).zip"
 else
-  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.7.3.zip"
+  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.8.0.zip"
 fi
-(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.7.3.zip . -x '*.DS_Store' '_metadata/*')
+(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.8.0.zip . -x '*.DS_Store' '_metadata/*')
 printf '%s\n' "$app"
