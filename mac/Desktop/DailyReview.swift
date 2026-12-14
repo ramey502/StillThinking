@@ -37,7 +37,7 @@ struct DailyReview: View {
     var body: some View {
         let review = InputReview(period.entries)
         let threads = CodexConversation.active(in:period,all:model.state.entries)
-        let moments = DecisionMoment.inPeriod(period,threads:threads)
+        let moments = DailyFocus.all(in:period,moments:DecisionMoment.inPeriod(period,threads:threads))
         if review.total == 0 {
             VStack(alignment:.leading,spacing:12) {
                 Text("这一天还没有收到原话").font(.title2.bold())
@@ -68,10 +68,10 @@ struct DailyReview: View {
                     }
                 }.font(.callout)
                 VStack(alignment:.leading,spacing:9) {
-                    Text(verbatim:current?.trace.title ?? review.headline)
+                    Text(verbatim:current?.title ?? review.headline)
                         .font(.system(size:26,weight:.semibold,design:.serif))
                         .fixedSize(horizontal:false,vertical:true)
-                    Text(current.map { detail($0) } ?? review.observation)
+                    Text(verbatim:current?.detail ?? review.observation)
                         .foregroundStyle(.secondary).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
                 }
                 let samples = current?.entries ?? (review.examples.isEmpty
@@ -105,23 +105,6 @@ struct DailyReview: View {
         }
     }
 
-    private func detail(_ current:DecisionMoment) -> String {
-        if current.trace.kind == .changed, let line = current.entries.last?.text {
-            let clauses = line.components(separatedBy:CharacterSet(charactersIn:"。；！\n"))
-            for clause in clauses where clause.localizedCaseInsensitiveContains(current.trace.topic) {
-                if let start = clause.range(of:"因为"), !clause.contains("？"), !clause.contains("如果") {
-                    let reason = clause[start.upperBound...].trimmingCharacters(in:.whitespaces)
-                    if (2...64).contains(reason.count) { return "你写下的理由是「\(reason)」。" }
-                }
-            }
-        }
-        switch current.trace.kind {
-        case .changed: return "同一段对话里，你先后给出了两个不同的选择。"
-        case .scope: return "这次调整涉及当前范围，未必是长期决定。"
-        case .kept: return "你重新提出了问题，后来又明确保留了先前的选择。"
-        case .reopened: return "你提出了新的疑问，后续原话里还没有明确的新选择。"
-        }
-    }
 }
 
 private struct DayEvidence: View {

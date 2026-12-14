@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 · Local preview
+
+- Surface the user's stated reasons, prerequisites and acceptance criteria in the daily and local Codex reviews. Keep each excerpt with its original message and avoid assigning earlier reasons to brief confirmations.
+
 ## 0.9.0 · Local preview
 
 - Compare explicit positions within one Codex conversation. Separate changes of mind from adjustments in scope, questions and reaffirmations.

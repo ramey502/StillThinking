@@ -72,6 +72,10 @@ struct DecisionTrace {
     private static let feature = try! NSRegularExpression(pattern:#"^(?:我|我们)?(?:决定|现在|这次|第一版|首版)?(?:先|暂时|只|暂时先)?(不再支持|不支持|不做|不用|不要|关闭|取消|移除|放弃|保留|支持|开启|启用|恢复|增加|加入|做)([\p{Han}a-z0-9_+-]{2,14})(?:[，,？?]|$)"#,options:.caseInsensitive)
     private static let userOnly = try! NSRegularExpression(pattern:#"只(?:需要)?(?:分析|看|收录|记录)(?:用户|我)(?:自己)?的(?:原话|输入|消息)"#,options:.caseInsensitive)
 
+    static func explicitTopics(in text:String) -> Set<String> {
+        Set(extract(text,index:0).filter { $0.value != nil }.map(\.key))
+    }
+
     private static func extract(_ raw:String,index:Int) -> [Position] {
         let text = raw.replacingOccurrences(
             of:#"(?ms)^\s*>[^\n]*|\x60{3}.*?\x60{3}|\x60[^\x60]*\x60|“[^”]*”|「[^」]*」|『[^』]*』|"[^"]*""#,

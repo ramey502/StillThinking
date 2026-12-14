@@ -137,6 +137,44 @@ struct ReviewTests {
         let crossed = LocalReview(lines:["选方案A","是否选方案B？","改选方案B"])
         precondition(crossed.report.findings.first?.evidence == [1,2,3])
         print("Decision changes, temporary scope, open questions, reaffirmations, cross-day attribution and isolation OK")
+        func basis(_ text:String) -> [DecisionBasis] { DecisionBasis.extract(text) }
+        let why = basis("同意，因为库存只能保留两天。")
+        precondition(why.first?.kind == .reason && why.first?.excerpt == "库存只能保留两天")
+        precondition(basis("因为可以离线，所以我选择方案A。").first?.decision == "我选择方案A")
+        precondition(basis("我选方案A，为什么？因为排期更短。").first?.excerpt == "排期更短")
+        precondition(basis("我倾向分批发货。因为目前缺货。").first?.excerpt == "目前缺货")
+        precondition(basis("我选择方案B。我的理由是保留原始数据。").first?.excerpt == "保留原始数据")
+        precondition(basis("我选择方案A是因为支持离线使用。").first?.excerpt == "支持离线使用")
+        precondition(basis("我选择方案A不是因为价格低。").isEmpty)
+        let agreed = basis("同意，但前提是离线可用，验收标准是断网后仍能保存。")
+        precondition(agreed.map(\.kind) == [.condition,.criterion])
+        precondition(agreed.map(\.excerpt) == ["离线可用","断网后仍能保存"])
+        precondition(basis("通过回归测试才能上线").first?.kind == .condition)
+        precondition(basis("重启后没有重复记录才算通过").first?.kind == .criterion)
+        for ignored in ["好的，继续","同意","因为更快","你同意，因为更便宜","我选A，不是因为更快",
+                        "我选方案A，因为更便宜吗？","如果我选A，因为成本低","你建议我选A，因为便宜",
+                        "同事说我选A，因为便宜","同意，因为「便宜」","“同意，因为便宜”",
+                        "> 同意，因为更快","\u{60}\u{60}\u{60}\n同意，因为更快\n\u{60}\u{60}\u{60}",
+                        "他选择A，因为便宜","前提是什么？","验收标准是未知","同意。我还在想。因为便宜。"] {
+            precondition(basis(ignored).isEmpty,ignored)
+        }
+        let noReason = LocalReview(lines:["我选择方案A，因为交付更快。","同意"])
+        precondition(noReason.report.findings.first?.evidence == [1] && noReason.report.unknown.contains("无法判断"))
+        let withBasis = coded("导出格式改为 Excel，因为需复核金额。",monday.time)
+        func focus(_ rows:[Entry]) -> [DailyFocus] {
+            let p = ReviewPeriod(rows,day:monday.date,weekly:false,zone:shanghai)
+            return DailyFocus.all(in:p,moments:onDay(monday.date,rows))
+        }
+        let revised = focus([dateA,withBasis])
+        precondition(revised.count == 1 && revised[0].detail.contains("需复核金额"))
+        precondition(revised[0].entries.map(\.id) == [dateA.id,withBasis.id])
+        let unrelated = focus([dateA,coded("导出格式改为 Excel。数据库改为 SQLite，因为便于部署。",monday.time)])
+        precondition(unrelated.count == 2 && !unrelated[0].detail.contains("部署") && unrelated[1].detail.contains("便于部署"))
+        let single = coded("同意，前提是离线可用",monday.time,nil)
+        precondition(focus([single]).first?.entries.map(\.id) == [single.id])
+        precondition(focus([coded(single.text,prior.time),coded("同意",monday.time),
+                            coded(single.text,next.time),coded(single.text,monday.time,keyB,source:"mac-deepseek")]).isEmpty)
+        print("Explicit rationale, conditions, criteria, quotes, unsupported inferences and attribution OK")
         let root = coded("我认为先验收",prior.time)
         let hidden = coded("不发送的内容",monday.time)
         let tail = coded("同意，但先核对",monday.time)

@@ -22,6 +22,8 @@ A two-word reply can follow half an hour of careful checking. The message alone 
 
 In 0.9.0 the daily review compares earlier and later statements within a single Codex conversation. It distinguishes explicit changes from a narrower scope, an open question or a reaffirmed choice. The example shows a switch from PDF to Excel and the user's reason. The local rules cover selected Chinese phrasing and can miss implicit changes. Expand the original messages to verify an interpretation.
 
+In 0.9.1, the daily and local Codex reviews quote reasons, prerequisites and acceptance criteria from individual Chinese messages. A later “OK” does not inherit an earlier reason. Stated requirements do not establish that checks passed.
+
 ## Who made the call?
 
 ![Weekly review with two fictional Codex messages about a product launch](docs/week.png)

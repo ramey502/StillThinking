@@ -95,6 +95,16 @@ struct LocalReview {
                 unknown = "这几条原话中，本机规则没有找到足够明确的判断或核验线索。"
             }
         }
+        for i in lines.indices.reversed() {
+            let bases = DecisionBasis.extract(lines[i])
+            guard !bases.isEmpty else { continue }
+            let observation = bases.prefix(2).map(\.summary).joined()
+            findings.insert(SemanticFinding(observation:observation,evidence:[i+1]),at:0)
+            if verification == nil && i+1 < lines.count && cues.last?.pattern == .brief {
+                unknown = "最后一句简短确认没有写明理由，无法判断是否沿用了前面的考虑。"
+            }
+            break
+        }
         if let trace = DecisionTrace.analyze(lines).first {
             findings.insert(SemanticFinding(observation:trace.title,evidence:trace.indices.map { $0+1 }),at:0)
             if verification == nil { unknown = "两次表述的差异不能说明是谁影响了你的决定。" }
