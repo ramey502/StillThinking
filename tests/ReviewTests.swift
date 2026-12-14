@@ -67,6 +67,44 @@ struct ReviewTests {
             Entry(id:UUID().uuidString,source:source,time:ts,text:label,
                   reflection:Reflection(kind:"checked",note:"not-a-prompt"), conversation:key)
         }
+        func signal(_ line:String) -> CheckSignal? {
+            CheckSignal.detect(in:MessageCues(line).line)
+        }
+        for s in ["你来确认原话簿能不能收到","请你测试登录","先核对金额","然后用真实数据来验证一下","验收标准是无重复记录"] {
+            precondition(signal(s) == .request, s)
+        }
+        for s in ["我会再检查","我准备亲自核对","我来验证一下","我稍后测试"] {
+            precondition(signal(s) == .plan, s)
+        }
+        for s in ["我核对了两笔退款","我刚刚测试过了","我已经检查了，还是有问题","我自己实测了","I checked the invoice"] {
+            precondition(signal(s) == .reported, s)
+        }
+        for s in ["我还没有核对","同事说“我测试过了”","「我检查过了」","我核对了吗？","如果我测试过","等我测试完",
+                  "你帮我检查了","我并没有确认过","你来确定颜色","不用再测试","还要我核对吗","好的，继续","别人说我核对了"] {
+            precondition(signal(s) == nil,s)
+        }
+        let localRequest = LocalReview(lines:["请先核对金额","好的，继续。"])
+        precondition(localRequest.verification?.evidence == [1,2] && localRequest.report.unknown.contains("尚未"))
+        let localResult = LocalReview(lines:["请先核对金额","好的，继续。","我核对了，金额不一致"])
+        precondition(localResult.verification?.evidence == [1,3] && localResult.report.unknown.contains("不能"))
+        let localPlan = LocalReview(lines:["请先核对金额","我来检查"])
+        precondition(localPlan.verification?.evidence == [2] && localPlan.report.unknown.contains("计划"))
+        let mixedReply = LocalReview(lines:["我认为先验收","同意，那是否还要看退款？"])
+        precondition(mixedReply.report.findings.first?.evidence == [2])
+        let two = LocalReview(lines:["我认为先验收","好的"])
+        precondition(two.report.findings.first?.evidence == [1,2])
+        let askCheck = coded("请先核对金额",prior.time)
+        let inOtherThread = coded("我检查了",monday.time,keyB)
+        let oldCheck = coded("我检查了",monday.time,nil)
+        let wrongDay = coded("我测试过了",next.time)
+        let noJoin = [askCheck,inOtherThread,oldCheck,wrongDay,coded("另一个问题",monday.time)]
+        let when = ReviewPeriod(noJoin,day:monday.date,weekly:false,zone:shanghai)
+        precondition(CheckExample.latest(in:when,all:noJoin) == nil)
+        let selfCheck = coded("我亲自核对过，两笔金额不同",monday.time)
+        let withCheck = [askCheck,selfCheck,inOtherThread,oldCheck,wrongDay]
+        let checkDay = ReviewPeriod(withCheck,day:monday.date,weekly:false,zone:shanghai)
+        precondition(CheckExample.latest(in:checkDay,all:withCheck)?.examples.map(\.id) == [askCheck.id,selfCheck.id])
+        print("Offline evidence distinguishes requests, plans, self-reports and uncertainty across days and threads")
         let root = coded("我认为先验收",prior.time)
         let hidden = coded("不发送的内容",monday.time)
         let tail = coded("同意，但先核对",monday.time)

@@ -44,7 +44,7 @@ extension Snapshot {
 
 // A message has one primary category for the optional aggregate report.
 // Evidence of a position and the work handed off can coexist in the local review.
-private struct MessageCues {
+struct MessageCues {
     let line:String
     let choice:Bool
     let execution:Bool

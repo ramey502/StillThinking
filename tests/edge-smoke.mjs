@@ -311,6 +311,15 @@ try {
     const runHook = (source, input) => spawnSync(bridge, ['--'+source], {
       env:{...process.env,HOME:temp}, input:JSON.stringify(input), encoding:'utf8',
     });
+    const diagnostics = () => JSON.parse(runHook('connection-status',{}).stdout);
+    assert.deepEqual(diagnostics().codexGrouping,{linked:1,multiTurn:0});
+    const nextCodex = {hook_event_name:'UserPromptSubmit',session_id:'fixture',turn_id:'2',prompt:'second prompt'};
+    runHook('codex', nextCodex);
+    runHook('codex', {...nextCodex,session_id:'other'});
+    assert.deepEqual(diagnostics().codexGrouping,{linked:3,multiTurn:1});
+    assert.ok(!JSON.stringify(diagnostics()).includes(firstCodex.conversation));
+    await admin('delete',{source:'codex',id:firstCodex.id});
+    assert.deepEqual(diagnostics().codexGrouping,{linked:2,multiTurn:0});
     const user = {hook_event_name:'UserPromptSubmit',prompt:'发给 WorkBuddy',session_id:'w',turn_id:'1'};
     assert.equal(runHook('workbuddy', user).status,0);
     assert.equal((await admin('state')).entries.some(e=>e.source==='workbuddy'),false);

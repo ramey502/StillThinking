@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 · Local preview
+
+- Open a local conversation review without a model or API key. Separate requests for checks, planned checks and descriptions of completed checks. Show the original messages alongside the observation.
+- Add aggregate Codex grouping diagnostics without disclosing session identifiers. Cancel pending model requests when closing the conversation view.
+
 ## 0.8.0 · Local preview
 
 - Group new Codex submissions within each local library using a keyed session tag. Existing entries remain available without inferred grouping.

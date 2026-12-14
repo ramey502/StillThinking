@@ -20,6 +20,17 @@ fn connection_status(db: &Vault) -> Result<Value> {
     for name in SUBMISSIONS {
         sources[name] = json!(db.flag(name)?);
     }
+    // These aggregates let the owner verify that the hook supplies a usable
+    // session ID without revealing any text, tags, turn IDs or individual sizes.
+    let (linked, multi_turn): (i64, i64) = db.db.query_row(
+        "SELECT coalesce(sum(n),0),count(CASE WHEN n >= 2 THEN 1 END)
+         FROM (SELECT count(*) n FROM entries
+               WHERE source='codex' AND body IS NOT NULL
+                 AND json_type(body,'$.conversation')='text'
+               GROUP BY json_extract(body,'$.conversation'))",
+        [],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?;
     let mut counts = json!({});
     let mut received = json!({});
     for (name, (_, at)) in &db.receipts {
@@ -37,7 +48,7 @@ fn connection_status(db: &Vault) -> Result<Value> {
         }
     }
     Ok(
-        json!({"paused":db.flag("paused")?,"switches":sources,"pairedSites":scopes,"blocked":db.blocked()?,"recordCounts":counts,"lastReceivedAt":received}),
+        json!({"paused":db.flag("paused")?,"switches":sources,"pairedSites":scopes,"blocked":db.blocked()?,"recordCounts":counts,"lastReceivedAt":received,"codexGrouping":{"linked":linked,"multiTurn":multi_turn}}),
     )
 }
 

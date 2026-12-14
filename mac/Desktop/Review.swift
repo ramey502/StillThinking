@@ -81,6 +81,17 @@ struct ReviewView: View {
                     Rectangle().fill(Color.accentColor.opacity(0.65)).frame(width:2)
                 }
             }
+            if let example = CheckExample.latest(in:report,all:model.state.entries) {
+                DisclosureGroup("查看核对过程") {
+                    VStack(alignment:.leading,spacing:10) {
+                        Text(example.observation).font(.headline)
+                        ForEach(example.examples,id:\.timeKey) { entry in
+                            Text(entry.date.formatted(date:.abbreviated,time:.shortened)).foregroundStyle(.secondary)
+                            Text(verbatim:entry.text).textSelection(.enabled).lineSpacing(3)
+                        }
+                    }.frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,8)
+                }
+            }
             Divider()
             HStack {
                 Button("查看原话簿") { model.section = .entries }.buttonStyle(.link)
