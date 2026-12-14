@@ -95,7 +95,11 @@ struct LocalReview {
                 unknown = "这几条原话中，本机规则没有找到足够明确的判断或核验线索。"
             }
         }
-        report = SemanticReport(findings:findings,unknown:unknown)
+        if let trace = DecisionTrace.analyze(lines).first {
+            findings.insert(SemanticFinding(observation:trace.title,evidence:trace.indices.map { $0+1 }),at:0)
+            if verification == nil { unknown = "两次表述的差异不能说明是谁影响了你的决定。" }
+        }
+        report = SemanticReport(findings:Array(findings.prefix(3)),unknown:unknown)
     }
 }
 

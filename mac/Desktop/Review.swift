@@ -15,29 +15,35 @@ struct ReviewView: View {
     var body: some View {
         let report = ReviewPeriod(model.state.entries,day:model.day,weekly:model.weekly)
         VStack(spacing:0) {
-            HStack(spacing:12) {
-                Button { shift(-1) } label: { Image(systemName:"chevron.left") }.help("上一期")
-                DatePicker("日期",selection:$model.day,displayedComponents:.date).labelsHidden()
-                Button { shift(1) } label: { Image(systemName:"chevron.right") }.help("下一期")
-                Button(model.weekly ? "本周" : "今天") { model.day = Date() }
-                Spacer()
-                if archive {
-                    Picker("范围",selection:$model.weekly) {
-                        Text("日").tag(false)
-                        Text("周").tag(true)
-                    }.labelsHidden().pickerStyle(.segmented).frame(width:90)
-                } else if model.weekly {
-                    Text("\(report.start.formatted(.dateTime.month().day())) — \(report.days.last!.formatted(.dateTime.month().day()))")
-                        .foregroundStyle(.secondary)
-                }
-            }.padding(.horizontal,26).padding(.vertical,16)
+            if !archive && !model.weekly {
+                DayNavigation(day:$model.day,shift:shift)
+            } else {
+                HStack(spacing:12) {
+                    Button { shift(-1) } label: { Image(systemName:"chevron.left") }.help("上一期")
+                    DatePicker("日期",selection:$model.day,displayedComponents:.date).labelsHidden()
+                    Button { shift(1) } label: { Image(systemName:"chevron.right") }.help("下一期")
+                    Button(model.weekly ? "本周" : "今天") { model.day = Date() }
+                    Spacer()
+                    if archive {
+                        Picker("范围",selection:$model.weekly) {
+                            Text("日").tag(false)
+                            Text("周").tag(true)
+                        }.labelsHidden().pickerStyle(.segmented).frame(width:90)
+                    } else if model.weekly {
+                        Text("\(report.start.formatted(.dateTime.month().day())) — \(report.days.last!.formatted(.dateTime.month().day()))")
+                            .foregroundStyle(.secondary)
+                    }
+                }.padding(.horizontal,26).padding(.vertical,16)
+            }
             Divider()
             ScrollView {
                 VStack(alignment:.leading,spacing:20) {
                     if archive {
                         records(report)
-                    } else {
+                    } else if model.weekly {
                         overview(report,review:InputReview(report.entries))
+                    } else {
+                        DailyReview(model:model,period:report) { conversationPicker = true }
                     }
                 }
                 .padding(.vertical,30).padding(.horizontal,34)

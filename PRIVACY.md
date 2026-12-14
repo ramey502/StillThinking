@@ -17,6 +17,8 @@ The local bridge supports `--connection-status` for troubleshooting. It shows so
 
 From 0.8.0 the journal derives an HMAC-SHA256 tag from a valid Codex session ID and a separate random key in the encrypted library. It stores the tag with the user's submitted message. It does not store the raw session ID or read conversation transcripts. Older entries and submissions without a usable session ID remain ungrouped. Encrypted backups preserve tags but do not export the grouping key. After restoring into a different library, new messages will not automatically join the restored groups.
 
+The local daily comparison checks linked messages through the selected day. It can display older supporting quotes from the same conversation. No new transcript, inferred decision history or model request is saved by this comparison. The separate model preview retains its existing selection limit.
+
 ## Optional analysis
 
 The app never runs cloud analysis in the background. The browser connector never calls a model. Opening a review does not send journal content.

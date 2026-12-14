@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 · Local preview
+
+- Compare explicit positions within one Codex conversation. Separate changes of mind from adjustments in scope, questions and reaffirmations.
+- Redesign the daily review around dated, expandable messages. Attribute a change to the later statement, with earlier evidence shown in context. No additional data is sent to a model.
+
 ## 0.8.1 · Local preview
 
 - Open a local conversation review without a model or API key. Separate requests for checks, planned checks and descriptions of completed checks. Show the original messages alongside the observation.

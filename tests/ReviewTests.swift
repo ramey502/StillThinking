@@ -105,6 +105,38 @@ struct ReviewTests {
         let checkDay = ReviewPeriod(withCheck,day:monday.date,weekly:false,zone:shanghai)
         precondition(CheckExample.latest(in:checkDay,all:withCheck)?.examples.map(\.id) == [askCheck.id,selfCheck.id])
         print("Offline evidence distinguishes requests, plans, self-reports and uncertainty across days and threads")
+        func traces(_ lines:[String]) -> [DecisionTrace] { DecisionTrace.analyze(lines) }
+        let switchFormat = traces(["导出格式用 PDF，便于发送。","继续。","导出格式改为 Excel，因为还要编辑。"])
+        precondition(switchFormat.count == 1 && switchFormat[0].kind == .changed)
+        precondition(switchFormat[0].title == "导出格式从 PDF 改为 Excel" && switchFormat[0].indices == [0,2])
+        let picked = traces(["我选择方案A","改选方案B","我决定改选方案A"])
+        precondition(picked.count == 2 && picked.first?.indices == [1,2])
+        let parked = traces(["支持批量导出","暂时不做批量导出"])
+        precondition(parked.first?.kind == .scope)
+        let renewed = traces(["我决定保留搜索","取消搜索","恢复搜索"])
+        precondition(renewed.count == 2)
+        let considered = traces(["我选择方案A","要不要选方案B？"])
+        precondition(considered.first?.kind == .reopened)
+        let reaffirm = traces(["我选择方案A","要不要选方案B？","还是选方案A"])
+        precondition(reaffirm.count == 1 && reaffirm.first?.kind == .kept && reaffirm[0].indices == [0,1,2])
+        for ignored in ["改成B","请比较方案B和A","选方案A","选方案a","如果改选方案B","不要选方案B","你说过选方案B","比如选方案B","“改选方案B”","> 改选方案B","选方案B或者方案C","同意，继续。"] {
+            precondition(traces(["选方案A",ignored]).isEmpty,ignored)
+        }
+        let dateA = coded("导出格式用 PDF",prior.time)
+        let dateB = coded("导出格式改为 Excel",monday.time)
+        let badRows = [dateA,coded("导出格式改为 CSV",monday.time,keyB),coded("导出格式改为 XML",monday.time,nil),
+                       coded("导出格式改为 XLS",monday.time,keyA,source:"mac-deepseek"),coded("导出格式改为 CSV",next.time)]
+        func onDay(_ day:Date,_ rows:[Entry]) -> [DecisionMoment] {
+            let p = ReviewPeriod(rows,day:day,weekly:false,zone:shanghai)
+            return DecisionMoment.inPeriod(p,threads:CodexConversation.active(in:p,all:rows))
+        }
+        precondition(onDay(monday.date,badRows).isEmpty)
+        let mixedDays = badRows + [dateB,coded("继续",tuesday.time)]
+        precondition(onDay(prior.date,mixedDays).isEmpty && onDay(tuesday.date,mixedDays).isEmpty)
+        precondition(onDay(monday.date,mixedDays).first?.entries.map(\.id) == [dateA.id,dateB.id])
+        let crossed = LocalReview(lines:["选方案A","是否选方案B？","改选方案B"])
+        precondition(crossed.report.findings.first?.evidence == [1,2,3])
+        print("Decision changes, temporary scope, open questions, reaffirmations, cross-day attribution and isolation OK")
         let root = coded("我认为先验收",prior.time)
         let hidden = coded("不发送的内容",monday.time)
         let tail = coded("同意，但先核对",monday.time)

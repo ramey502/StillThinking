@@ -16,6 +16,12 @@ The uncomfortable part came later. We could point to everything we had shipped, 
 
 A two-word reply can follow half an hour of careful checking. The message alone leaves that work invisible. OwnReason keeps the words you sent so you can see where you named a constraint, checked a result or left a choice open.
 
+## Which decisions changed?
+
+![Daily view comparing two fictional choices of export format](docs/day.png)
+
+In 0.9.0 the daily review compares earlier and later statements within a single Codex conversation. It distinguishes explicit changes from a narrower scope, an open question or a reaffirmed choice. The example shows a switch from PDF to Excel and the user's reason. The local rules cover selected Chinese phrasing and can miss implicit changes. Expand the original messages to verify an interpretation.
+
 ## Who made the call?
 
 ![Weekly review with two fictional Codex messages about a product launch](docs/week.png)
@@ -24,7 +30,7 @@ In one message you choose a staged rollout and ask AI to carry it out. In the ot
 
 ## Choose your sources once
 
-In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. The screenshot uses the 0.7.3 source build. The 0.6.1 download still has the previous interface.
+In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. The weekly screenshot uses the 0.7.3 source build. The 0.6.1 download still has the previous interface.
 
 | Source | How it works |
 | --- | --- |
