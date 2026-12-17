@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · StillThinking
+
+- Use StillThinking across the app, connectors, packages and documentation. Existing journal keys and browser storage remain compatible. Update external connector paths after installing the renamed app.
+
 ## 0.6.1 · 2026-12-12
 
 - Use the app name directly, mark browser entries as web and show only sources present in the current review period.
@@ -17,7 +21,7 @@ First downloadable Apple silicon preview. The app uses an ad hoc signature and h
 
 ## 0.5.0 · 2026-12-12
 
-First public source preview of OwnReason (主见).
+First public source preview.
 
 - Write a decision and its reason without enabling a connector.
 - Revisit brief acknowledgments and mark decisions in your own words.

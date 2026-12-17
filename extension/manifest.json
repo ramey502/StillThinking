@@ -33,7 +33,7 @@
     "service_worker": "worker.js"
   },
   "action": {
-    "default_title": "OwnReason",
+    "default_title": "StillThinking",
     "default_popup": "popup.html"
   },
   "incognito": "not_allowed"

@@ -1,24 +1,26 @@
-# OwnReason 主见
+# StillThinking
 
 **当你对 AI 说「好的，继续干吧」，你同意的究竟是什么？**
 
-[下载 Mac 预览版 0.6.1](https://github.com/ramey502/ownreason/releases/download/v0.6.1/OwnReason-0.6.1-macOS-arm64.zip) · [安装与接入](docs/本机试用.md) · [English](README.md)
+[下载旧版 Mac 预览包 0.6.1](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1) · [安装与接入](docs/本机试用.md) · [English](README.md)
 
-适用于 Apple 芯片 Mac，目标系统 macOS 13 及以上。界面为简体中文。下载包使用本地临时签名，未经 Apple 公证，macOS 可能阻止启动。[发布页](https://github.com/ramey502/ownreason/releases/tag/v0.6.1)提供 SHA-256 校验文件，也可以从源码构建。
+0.6.1 下载包保留原名。可从源码构建 StillThinking。
 
-## 为什么做主见
+适用于 Apple 芯片 Mac，目标系统 macOS 13 及以上。界面为简体中文。下载包使用本地临时签名，未经 Apple 公证，macOS 可能阻止启动。[发布页](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1)提供 SHA-256 校验文件，也可以从源码构建。
+
+## 为什么做 StillThinking
 
 一开始，我们把写代码、整理材料、比较方案交给 AI。后来，连「接下来该做什么」「什么算做得好」也常常由它先回答。人只要说一句「继续」，工作就能往前走。
 
-这就是主见的起点。一天结束，提交了许多代码，完成了许多任务。回头想想，却很难说清其中一个关键决定为什么这样做，放弃了哪些选择，什么证据会让自己改变主意。
+这就是 StillThinking 的起点。一天结束，提交了许多代码，完成了许多任务。回头想想，却很难说清其中一个关键决定为什么这样做，放弃了哪些选择，什么证据会让自己改变主意。
 
 如果目标、取舍和验收标准都由工具提出，我们只负责批准，工作里还有哪一部分判断必须由我们来做？当 AI 越来越能干，这个关于可替代性的问题值得认真回答。
 
-一句「好的」也可能来自半小时的核算。主见保留你当时的原话，留出一个位置，让你亲自补上那半小时的理由。
+一句「好的」也可能来自半小时的核算。StillThinking 保留你当时的原话，留出一个位置，让你亲自补上那半小时的理由。
 
 ## 一周，只从一条消息开始
 
-![主见周回顾，使用虚构数据](docs/week.png)
+![StillThinking 周回顾，使用虚构数据](docs/week.png)
 
 图中是虚构的一周。发给 Codex 的五条消息里，有三条是简短回应。打开「回看这条」，你可能写下两种完全不同的理由。
 
@@ -50,7 +52,7 @@
 
 ```sh
 sh mac/desktop.sh
-open dist/OwnReason.app
+open dist/StillThinking.app
 ```
 
 需要配套 Edge 连接器时，使用 Node.js 20 以上版本运行 `npm run mac:local`，打开 `dist/本机试用/` 中的应用。只运行一份。Windows 尚无安装包。

@@ -119,7 +119,7 @@ private final class DesktopReader: @unchecked Sendable {
     @Published var access = AXIsProcessTrusted()
     @Published var note = ""
     private let reader = DesktopReader()
-    private let queue = DispatchQueue(label:"com.zhiduo.native",qos:.utility)
+    private let queue = DispatchQueue(label:"com.stillthinking.native",qos:.utility)
     private var inFlight = false
     private var generation = 0
     private var observing: String?

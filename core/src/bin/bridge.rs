@@ -48,7 +48,7 @@ fn run(hook: bool) -> Result<()> {
     }
     let origin = env::args().nth(1).ok_or("origin")?;
     if origin != "chrome-extension://cdeeigkfegjiipbcgdccgemcfbhbejop/"
-        && option_env!("ZHIDUO_DEV_ORIGIN") != Some(&origin)
+        && option_env!("STILLTHINKING_DEV_ORIGIN") != Some(&origin)
     {
         return Err("origin".into());
     }

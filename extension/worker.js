@@ -136,9 +136,9 @@ async function handleUI(message) {
       await badge('');
       return {};
     case 'import': {
-      if (!link || local.paused) throw new Error('请先连接 OwnReason 并恢复收录。');
+      if (!link || local.paused) throw new Error('请先连接 StillThinking 并恢复收录。');
       const result = await status(local);
-      if (result.status !== 'ready') throw new Error('请确认 OwnReason 正在运行且未暂停。');
+      if (result.status !== 'ready') throw new Error('请确认 StillThinking 正在运行且未暂停。');
       let count = 0;
       for (const entry of await recordOperation('readonly', s => s.getAll())) {
         if (!local.enabled[entry.source] || !result.enabled[entry.source]) continue;

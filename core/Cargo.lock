@@ -640,6 +640,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "stillthinking"
+version = "0.6.1"
+dependencies = [
+ "aes-gcm",
+ "base64",
+ "chrono",
+ "hex",
+ "p256",
+ "rand",
+ "rusqlite",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -732,21 +747,6 @@ name = "zeroize"
 version = "1.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
-
-[[package]]
-name = "ownreason"
-version = "0.6.1"
-dependencies = [
- "aes-gcm",
- "base64",
- "chrono",
- "hex",
- "p256",
- "rand",
- "rusqlite",
- "serde_json",
- "sha2",
-]
 
 [[package]]
 name = "zmij"

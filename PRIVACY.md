@@ -1,6 +1,6 @@
 # Privacy and data flow
 
-OwnReason is a personal journal. Use it for your own work on a device you control. The project runs no collection server and has no advertising or analytics SDK. Local review works offline. Your AI providers continue to handle anything you send them under their own terms.
+StillThinking is a personal journal. Use it for your own work on a device you control. The project runs no collection server and has no advertising or analytics SDK. Local review works offline. Your AI providers continue to handle anything you send them under their own terms.
 
 | Input | What is retained | User control |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ OwnReason is a personal journal. Use it for your own work on a device you contro
 
 Only the Mac weekly view can initiate a request. Opening the preview does not contact anyone. After explicit confirmation the app sends the previewed counts (records, four wording groups, reasons and revisit marks for the selected and previous weeks), a fixed instruction and model parameters to Alibaba Cloud Model Studio at `dashscope.aliyuncs.com`. The API key is sent as a bearer credential. The provider can see network metadata and link the request to your account. Its terms and rates apply. Counts can still disclose activity patterns. Do not submit if your workplace prohibits external processing.
 
-No original messages, reasons, source names, timestamps, identifiers, or conversation links are included. The request uses an ephemeral session with redirects disabled. OwnReason does not save the key or reply. Closing the sheet clears the view. Cancelling cannot recall data already sent. There is no scheduled upload. The browser extension never calls the model.
+No original messages, reasons, source names, timestamps, identifiers, or conversation links are included. The request uses an ephemeral session with redirects disabled. StillThinking does not save the key or reply. Closing the sheet clears the view. Cancelling cannot recall data already sent. There is no scheduled upload. The browser extension never calls the model.
 
 ## Local storage
 

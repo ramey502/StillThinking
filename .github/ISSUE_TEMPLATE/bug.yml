@@ -7,7 +7,7 @@ body:
   - type: input
     id: environment
     attributes:
-      label: OwnReason version, macOS version and connector
+      label: StillThinking version, macOS version and connector
     validations:
       required: true
   - type: textarea

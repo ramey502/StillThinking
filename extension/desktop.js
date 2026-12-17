@@ -31,12 +31,12 @@ function sendNative(message) {
       void chrome.runtime.lastError;
       cleanup();
       channel = null;
-      reject(new Error('未找到 OwnReason。请先打开 OwnReason，在「收录来源」中展开「网页收录」，安装 Edge 连接器。'));
+      reject(new Error('未找到 StillThinking。请先打开 StillThinking，在「收录来源」中展开「网页收录」，安装 Edge 连接器。'));
     }
     function receive(value) {
       cleanup();
       channelIdle = setTimeout(() => { port.disconnect(); channel = null; }, 10000);
-      if (value.error) reject(new Error(value.error === 'offline' ? 'OwnReason 未运行，已暂停新收录。请打开 OwnReason。' : '本机服务拒绝了此次请求。'));
+      if (value.error) reject(new Error(value.error === 'offline' ? 'StillThinking 未运行，已暂停新收录。请打开 StillThinking。' : '本机服务拒绝了此次请求。'));
       else resolve(value);
     }
     port.onMessage.addListener(receive);
@@ -63,7 +63,7 @@ async function identity(create) {
 async function verify(answer, server) {
   if (server !== answer.server) throw new Error('本机服务身份已变化，已停止同步。');
   const key = await crypto.subtle.importKey('raw', bytes(server), ec, false, ['verify']);
-  if (!await crypto.subtle.verify(hash, key, bytes(answer.signature), utf8.encode(answer.body))) throw new Error('OwnReason 签名不符。');
+  if (!await crypto.subtle.verify(hash, key, bytes(answer.signature), utf8.encode(answer.body))) throw new Error('StillThinking 签名不符。');
   return JSON.parse(answer.body);
 }
 async function request(link, op, payload = {}) {

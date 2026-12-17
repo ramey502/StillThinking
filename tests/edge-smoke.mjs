@@ -72,7 +72,7 @@ assert.equal((await admin('state')).entries.length,0);
 const folder = join(temp,'profile','NativeMessagingHosts');
 await mkdir(folder,{recursive:true});
 const wrapper = join(temp,'bridge');
-const bridge = join(process.cwd(),'dist/本机试用/OwnReason.app/Contents/MacOS/bridge');
+const bridge = join(process.cwd(),'dist/本机试用/StillThinking.app/Contents/MacOS/bridge');
 // Simulate a lost receipt after the database has committed a browser event.
 await writeFile(wrapper, `#!${process.execPath}
 const {spawn}=require('node:child_process');

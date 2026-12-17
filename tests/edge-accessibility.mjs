@@ -6,7 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const profile = await mkdtemp(join(tmpdir(), 'ownreason-ax-'));
+const profile = await mkdtemp(join(tmpdir(), 'stillthinking-ax-'));
 const edge = spawn('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', [
   '--headless', '--disable-extensions', '--no-first-run', '--disable-background-networking',
   '--disable-sync', '--user-data-dir=' + profile, '--remote-debugging-pipe', 'about:blank'
