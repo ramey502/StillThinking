@@ -5,19 +5,19 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
     appearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua ? .systemMint : NSColor(ink)
 })
 
-@main struct OwnReasonApp: App {
+@main struct StillThinkingApp: App {
     @StateObject private var model = Model()
     @Environment(\.openWindow) private var openWindow
     var body: some Scene {
-        Window("OwnReason", id:"journal") {
+        Window("StillThinking", id:"journal") {
             Journal(model:model).frame(minWidth:780,minHeight:475)
                 .tint(brand)
                 #if SIDEBAR_TEST
                 .onAppear { SidebarFixture.run() }
                 #endif
         }.defaultSize(width:960,height:640)
-        MenuBarExtra("OwnReason", systemImage:model.state.paused ? "pause.circle" : "safari") {
-            Button("打开 OwnReason") {
+        MenuBarExtra("StillThinking", systemImage:model.state.paused ? "pause.circle" : "safari") {
+            Button("打开 StillThinking") {
                 openWindow(id:"journal")
                 NSApp.activate(ignoringOtherApps:true)
             }
@@ -25,7 +25,7 @@ private let brand = Color(nsColor:NSColor(name:nil) { appearance in
                 model.toggle("paused", !model.state.paused)
             }.disabled(!model.ready)
             Divider()
-            Button("退出 OwnReason") { NSApp.terminate(nil) }.keyboardShortcut("q")
+            Button("退出 StillThinking") { NSApp.terminate(nil) }.keyboardShortcut("q")
         }
     }
 }
@@ -50,7 +50,7 @@ struct Journal: View {
                 VStack(alignment:.leading,spacing:11) {
                     Divider()
                     VStack(alignment:.leading,spacing:2) {
-                        Text("OwnReason").font(.headline)
+                        Text("StillThinking").font(.headline)
                         Text("AI 协作回顾").font(.caption).foregroundStyle(.secondary)
                     }
                     Button(model.state.paused ? "恢复收录" : "暂停收录") {
@@ -132,7 +132,7 @@ struct Journal: View {
     private var settings: some View {
         Form {
             Section("后台运行") {
-                Toggle("登录时启动 OwnReason",isOn:Binding(get:{model.startup},set:{model.login($0)}))
+                Toggle("登录时启动 StillThinking",isOn:Binding(get:{model.startup},set:{model.login($0)}))
                 Text("关闭窗口后仍会接收已授权的文字。完全退出后停止收录。").foregroundStyle(.secondary)
             }
             Section("本机记录库") {
@@ -254,7 +254,7 @@ private struct WebSettings: View {
             DisclosureGroup(isExpanded:$expanded) {
                 VStack(alignment:.leading,spacing:12) {
                     if !model.hostInstalled || model.state.devices.isEmpty {
-                        Text("需要 Edge 扩展。安装连接器后，在扩展中选择网站并连接 OwnReason。")
+                        Text("需要 Edge 扩展。安装连接器后，在扩展中选择网站并连接 StillThinking。")
                             .foregroundStyle(.secondary)
                     }
                     Button(model.hostInstalled ? "重新安装 Edge 连接器" : "安装 Edge 连接器") {

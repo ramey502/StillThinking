@@ -72,7 +72,7 @@ assert.equal((await admin('state')).entries.length,0);
 const folder = join(temp,'profile','NativeMessagingHosts');
 await mkdir(folder,{recursive:true});
 const wrapper = join(temp,'bridge');
-const bridge = join(process.cwd(),'dist/本机试用/OwnReason.app/Contents/MacOS/bridge');
+const bridge = join(process.cwd(),'dist/本机试用/StillThinking.app/Contents/MacOS/bridge');
 // Simulate a lost receipt after the database has committed a browser event.
 await writeFile(wrapper, `#!${process.execPath}
 const {spawn}=require('node:child_process');
@@ -329,7 +329,7 @@ try {
     }
     await admin('flag',{name:'deepseek-harness',on:true});
     const plugin = spawnSync(process.execPath, ['--input-type=module','-e',`
-      import { apply } from './dist/本机试用/OwnReason.app/Contents/Resources/deepseek-harness.mjs';
+      import { apply } from './dist/本机试用/StillThinking.app/Contents/Resources/deepseek-harness.mjs';
       apply({ on(event,fn) {
         if(event!=='agent/inbox/claimed') throw Error('wrong event');
         for(const kind of ['agent-message','user','user']) fn({message:{

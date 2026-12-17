@@ -1,4 +1,4 @@
-# Contributing to OwnReason
+# Contributing to StillThinking
 
 Start with a concrete decision someone wants to revisit. Explain what the app will retain and what it should ignore. Please open an issue before adding a new permission, a network service, or a new data source.
 

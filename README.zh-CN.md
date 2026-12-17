@@ -1,14 +1,14 @@
-# OwnReason · AI 协作回顾
+# StillThinking
 
 **当你对 AI 说「好的，继续干吧」，你同意的究竟是什么？**
 
-[下载 Mac 预览版 0.6.1](https://github.com/ramey502/ownreason/releases/download/v0.6.1/OwnReason-0.6.1-macOS-arm64.zip) · [安装与接入](docs/本机试用.md) · [English](README.md)
+[下载旧版 Mac 预览包 0.6.1](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1) · [安装与接入](docs/本机试用.md) · [English](README.md)
 
-适用于 Apple 芯片 Mac，目标系统 macOS 13 及以上。界面为简体中文。下载包使用本地临时签名，未经 Apple 公证，macOS 可能阻止启动。[发布页](https://github.com/ramey502/ownreason/releases/tag/v0.6.1)提供 SHA-256 校验文件，也可以从源码构建。
+适用于 Apple 芯片 Mac，目标系统 macOS 13 及以上。界面为简体中文。下载包使用本地临时签名，未经 Apple 公证，macOS 可能阻止启动。[发布页](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1)提供 SHA-256 校验文件，也可以从源码构建。
 
-OwnReason 在本机自动整理你发给 AI 的话。一天或一周下来，哪些选择由你提出？哪些决定交给了 AI？
+StillThinking 在本机自动整理你发给 AI 的话。一天或一周下来，哪些选择由你提出？哪些决定交给了 AI？
 
-## 为什么做 OwnReason
+## 为什么做 StillThinking
 
 一开始，我们把写代码、整理材料、比较方案交给 AI。后来，连「接下来该做什么」「什么算做得好」也常常由它先回答。人只要说一句「继续」，工作就能往前走。
 
@@ -16,7 +16,7 @@ OwnReason 在本机自动整理你发给 AI 的话。一天或一周下来，哪
 
 如果目标、取舍和验收标准都由工具提出，我们只负责批准，工作里还有哪一部分判断必须由我们来做？当 AI 越来越能干，这个关于可替代性的问题值得认真回答。
 
-一句「好的」也可能来自半小时的核算。只看字数无从得知。OwnReason 把简短确认和你亲自提出的条件放在一起，方便回到当时的语境。
+一句「好的」也可能来自半小时的核算。只看字数无从得知。StillThinking 把简短确认和你亲自提出的条件放在一起，方便回到当时的语境。
 
 ## 哪些决定变了？
 
@@ -30,7 +30,7 @@ OwnReason 在本机自动整理你发给 AI 的话。一天或一周下来，哪
 
 ## 一周里，谁在做选择？
 
-![OwnReason 周回顾，使用虚构数据](docs/week.png)
+![StillThinking 周回顾，使用虚构数据](docs/week.png)
 
 这周，你给出了预算上限，让 AI 选方案。后来你把导出格式从 PDF 改为 Excel，还亲自核对了两笔退款。点开某件事，就能回到「每日回顾」，看当时说了什么。点「看这一周」可返回。
 
@@ -42,7 +42,7 @@ OwnReason 在本机自动整理你发给 AI 的话。一天或一周下来，哪
 
 在「收录来源」点「核对原话」可以查看最近一条消息。「自动收到」表示本次启动后已写入新消息。配套扩展也需更新到 0.7.3，才能区分网页自动收录与历史导入。
 
-文中截图来自 0.10.0 源码版。上方 0.6.1 下载包仍沿用旧界面。WorkBuddy 和 DeepSeek Harness 默认关闭，已通过模拟提交测试，尚待真实客户端验证。
+文中截图来自 0.10.1 源码版。上方 0.6.1 下载包仍沿用原名和旧界面。可从源码构建 StillThinking。WorkBuddy 和 DeepSeek Harness 默认关闭，已通过模拟提交测试，尚待真实客户端验证。
 
 平时在 Edge 里聊天，需要同包的扩展。展开「网页收录」后按网站授权。扩展会核对新出现的本人消息，单独清空输入框不会收录。网页缺少作者标记或改版时可能漏记。只用应用时可跳过这一步。[查看支持范围与接入步骤](docs/本机试用.md)
 
@@ -66,7 +66,7 @@ OwnReason 在本机自动整理你发给 AI 的话。一天或一周下来，哪
 
 ```sh
 sh mac/desktop.sh
-open dist/OwnReason.app
+open dist/StillThinking.app
 ```
 
 需要配套 Edge 连接器时，使用 Node.js 20 以上版本运行 `npm run mac:local`，打开 `dist/本机试用/` 中的应用。只运行一份。Windows 尚无安装包。

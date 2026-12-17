@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const name = 'ownreason';
+export const name = 'stillthinking';
 const bridge = fileURLToPath(new URL('../MacOS/bridge', import.meta.url));
 
 export function submission(message) {

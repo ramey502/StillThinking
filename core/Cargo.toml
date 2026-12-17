@@ -1,6 +1,6 @@
 [package]
-name = "ownreason"
-version = "0.10.0"
+name = "stillthinking"
+version = "0.10.1"
 edition = "2021"
 license = "MIT"
 

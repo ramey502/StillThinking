@@ -4,15 +4,15 @@ cd "$(dirname "$0")/.."
 export MACOSX_DEPLOYMENT_TARGET=13.0
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-"$PWD/.build/rust"}
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/.build/module-cache}"
-app="$PWD/dist/OwnReason.app"
-unset ZHIDUO_DEV_ORIGIN
+app="$PWD/dist/StillThinking.app"
+unset STILLTHINKING_DEV_ORIGIN
 flag=""
 if [ "${1:-}" = "--local" ]; then
-  export ZHIDUO_DEV_ORIGIN="chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/"
+  export STILLTHINKING_DEV_ORIGIN="chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/"
   node mac/local-edge.mjs
   cp docs/本机试用.md "dist/本机试用/使用说明.md"
   flag="-DLOCAL_EDGE"
-  app="$PWD/dist/本机试用/OwnReason.app"
+  app="$PWD/dist/本机试用/StillThinking.app"
 fi
 bin="$app/Contents/MacOS"
 mkdir -p "$bin" "$app/Contents/Resources" "$CLANG_MODULE_CACHE_PATH"
@@ -24,7 +24,7 @@ cp mac/Desktop/Info.plist "$app/Contents/"
 cp connectors/deepseek-harness.mjs "$app/Contents/Resources/"
 cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
 cp "$CARGO_TARGET_DIR/release/bridge" "$bin/"
-xcrun swiftc $flag -O -parse-as-library -target "$(uname -m)-apple-macos13.0" mac/Desktop/*.swift "$CARGO_TARGET_DIR/release/libownreason.a" -framework Security -framework CoreFoundation -o "$bin/OwnReason"
+xcrun swiftc $flag -O -parse-as-library -target "$(uname -m)-apple-macos13.0" mac/Desktop/*.swift "$CARGO_TARGET_DIR/release/libstillthinking.a" -framework Security -framework CoreFoundation -o "$bin/StillThinking"
 icons="$PWD/.build/AppIcon.iconset"
 mkdir -p "$icons"
 for size in 16 32 128 256 512; do
@@ -34,14 +34,14 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 # Remove local archive paths from linker debug symbols before final signing.
-xcrun strip -S -x "$bin/OwnReason" "$bin/bridge"
+xcrun strip -S -x "$bin/StillThinking" "$bin/bridge"
 codesign --force --sign - "$bin/bridge"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 if [ -n "$flag" ]; then
-  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/OwnReason-0.10.0-macOS-$(uname -m).zip"
+  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/StillThinking-0.10.1-macOS-$(uname -m).zip"
 else
-  ditto -c -k --keepParent "$app" "dist/OwnReason-Mac-0.10.0.zip"
+  ditto -c -k --keepParent "$app" "dist/StillThinking-Mac-0.10.1.zip"
 fi
-(cd extension && zip -q -FS -r ../dist/ownreason-edge-0.10.0.zip . -x '*.DS_Store' '_metadata/*')
+(cd extension && zip -q -FS -r ../dist/StillThinking-edge-0.10.1.zip . -x '*.DS_Store' '_metadata/*')
 printf '%s\n' "$app"

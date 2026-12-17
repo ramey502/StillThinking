@@ -17,11 +17,11 @@ button.onclick = async () => {
     if (!await chrome.permissions.request({permissions:['nativeMessaging']})) throw new Error('未授予本机通信权限。');
     const pair = await ask('begin');
     code.textContent = pair.code;
-    statusLine.textContent = '核对两边的号码后，请在 OwnReason 中确认。90 秒有效。';
+    statusLine.textContent = '核对两边的号码后，请在 StillThinking 中确认。90 秒有效。';
     do {
       await new Promise(r => setTimeout(r, 1200));
     } while ((await ask('check', {grant:pair.grant})).waiting);
-    statusLine.textContent = '已连接。之后的记录会送往 OwnReason。可以关闭此页。';
+    statusLine.textContent = '已连接。之后的记录会送往 StillThinking。可以关闭此页。';
     button.hidden = true;
   } catch (e) {
     statusLine.textContent = e.message;

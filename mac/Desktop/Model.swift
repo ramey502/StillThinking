@@ -110,7 +110,7 @@ enum SubmissionApp: String, CaseIterable {
             let file = URL(fileURLWithPath:bridge).deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("Resources/deepseek-harness.mjs").path
             let path = file.replacingOccurrences(of:"'",with:"''")
-            return "- insert:\n    - id: ownreason\n      name: '\(path)'\n"
+            return "- insert:\n    - id: stillthinking\n      name: '\(path)'\n"
         }
         let command = "'" + bridge.replacingOccurrences(of:"'",with:"'\\''") + "' --" + rawValue
         let config: Object = ["hooks":["UserPromptSubmit":[["hooks":[["type":"command","command":command,"timeout":3]]]]]]
@@ -206,7 +206,7 @@ enum JournalSection: String, Hashable {
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.tick() }
             }
-        } catch { self.error = "无法打开加密记录库。请检查钥匙串权限，或确认 OwnReason 没有重复运行。" }
+        } catch { self.error = "无法打开加密记录库。请检查钥匙串权限，或确认 StillThinking 没有重复运行。" }
     }
 
     #endif
@@ -215,7 +215,7 @@ enum JournalSection: String, Hashable {
         do {
             let data = try JSONSerialization.data(withJSONObject: invoke(["op":"state"]))
             state = try JSONDecoder().decode(Snapshot.self, from: data)
-        } catch { self.error = "未能读取记录，请重新打开 OwnReason。" }
+        } catch { self.error = "未能读取记录，请重新打开 StillThinking。" }
     }
 
     func tick() {
@@ -232,7 +232,7 @@ enum JournalSection: String, Hashable {
         Task {
             defer { busy = false }
             let alert = NSAlert()
-            alert.messageText = "允许 Edge 把已发送的文字存入 OwnReason？"
+            alert.messageText = "允许 Edge 把已发送的文字存入 StillThinking？"
             let sites = scope.compactMap { webLabels[$0] }.joined(separator:"、")
             alert.informativeText = "核对号  \(number)\n\n请确认扩展显示相同号码。只接收来自 \(sites) 的文字。若不是你发起的连接，请取消。"
             alert.addButton(withTitle: "核对无误，继续")
@@ -241,7 +241,7 @@ enum JournalSection: String, Hashable {
             var allow = false
             if alert.runModal() == .alertFirstButtonReturn {
                 allow = (try? await LAContext().evaluatePolicy(.deviceOwnerAuthentication,
-                        localizedReason:"允许当前 Edge 个人资料将已发送的文字存入 OwnReason")) == true
+                        localizedReason:"允许当前 Edge 个人资料将已发送的文字存入 StillThinking")) == true
             }
             change(["op":"answer","request":id,"allow":allow])
         }
@@ -263,7 +263,7 @@ enum JournalSection: String, Hashable {
             #if LOCAL_EDGE
             origins.append("chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/")
             #endif
-            let value: Object = ["name":"com.zhiduo.edge","description":"OwnReason 本机连接器","path":bridgePath,
+            let value: Object = ["name":"com.zhiduo.edge","description":"StillThinking 本机连接器","path":bridgePath,
                                  "type":"stdio","allowed_origins":origins]
             try JSONSerialization.data(withJSONObject:value,options:.prettyPrinted).write(to:manifest,options:.atomic)
             hostInstalled = true
@@ -282,7 +282,7 @@ enum JournalSection: String, Hashable {
 
     func backup() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "OwnReason-\(Date.now.formatted(.iso8601.year().month().day())).zd"
+        panel.nameFieldStringValue = "StillThinking-\(Date.now.formatted(.iso8601.year().month().day())).zd"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let result = try invoke(["op":"backup"])

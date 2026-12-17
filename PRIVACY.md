@@ -1,6 +1,6 @@
 # Privacy and data flow
 
-OwnReason is a personal journal. Use it for your own work on a device you control. The project runs no collection server and has no advertising or analytics SDK. Local review works offline. Your AI providers continue to handle anything you send them under their own terms.
+StillThinking is a personal journal. Use it for your own work on a device you control. The project runs no collection server and has no advertising or analytics SDK. Local review works offline. Your AI providers continue to handle anything you send them under their own terms.
 
 | Input | What is retained | User control |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ The app never runs cloud analysis in the background. The browser connector never
 - The Codex conversation action shows up to twelve user submissions from one conversation through the selected period, including earlier days. The initial review uses local wording rules, with an optional on-device model on supported systems. There is no automatic cloud fallback. Choosing Qwen, entering an API key and explicitly confirming sends the selected **original text**, sequential numbers and a fixed analysis instruction. The app does not add conversation IDs, source labels, timestamps, annotations or assistant responses. Any information inside your own text, including quoted replies, is included. Deselect sensitive messages before sending.
 - The model's observations can be wrong. The app validates evidence indices and displays the corresponding messages from the local preview. Valid references do not guarantee a correct interpretation.
 
-Qwen requests use Alibaba Cloud Model Studio Beijing at `dashscope.aliyuncs.com` with your bearer API key and model parameters. The provider can see network metadata and link requests to your account. Its terms and rates apply. Follow your workplace rules. An ephemeral session rejects redirects. OwnReason does not save the key or model result. Cancelling cannot recall data already sent.
+Qwen requests use Alibaba Cloud Model Studio Beijing at `dashscope.aliyuncs.com` with your bearer API key and model parameters. The provider can see network metadata and link requests to your account. Its terms and rates apply. Follow your workplace rules. An ephemeral session rejects redirects. StillThinking does not save the key or model result. Cancelling cannot recall data already sent.
 
 ## Local storage
 

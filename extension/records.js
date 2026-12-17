@@ -46,16 +46,16 @@ async function refresh(change) {
 }
 
 date.onchange = () => refresh();
-clear.onclick = () => { if (confirm('清空浏览器中的所有 OwnReason 记录？')) refresh(() => ask('clear')); };
+clear.onclick = () => { if (confirm('清空浏览器中的所有 StillThinking 记录？')) refresh(() => ask('clear')); };
 window.addEventListener('focus', () => refresh());
 refresh();
 document.querySelector('#import').onclick = async event => {
-  if (!confirm('将当前已授权网站的全部浏览器历史导入 OwnReason？原件仍会保留。')) return;
+  if (!confirm('将当前已授权网站的全部浏览器历史导入 StillThinking？原件仍会保留。')) return;
   const button = event.currentTarget;
   button.disabled = true;
   try {
     const { count } = await ask('import');
-    status.textContent = '已处理 ' + count + ' 条，重复或已在 OwnReason 删除的记录不会再次写入。';
+    status.textContent = '已处理 ' + count + ' 条，重复或已在 StillThinking 删除的记录不会再次写入。';
   } catch (error) { status.textContent = error.message; }
   finally { status.hidden = false; button.disabled = false; }
 };

@@ -69,7 +69,7 @@ fn run(hook: Option<&str>) -> Result<()> {
     }
     let origin = env::args().nth(1).ok_or("origin")?;
     if origin != "chrome-extension://cdeeigkfegjiipbcgdccgemcfbhbejop/"
-        && option_env!("ZHIDUO_DEV_ORIGIN") != Some(&origin)
+        && option_env!("STILLTHINKING_DEV_ORIGIN") != Some(&origin)
     {
         return Err("origin".into());
     }
@@ -91,7 +91,7 @@ fn main() {
         _ => None,
     };
     if run(hook).is_err() && env::args().nth(1).as_deref() == Some("--connection-status") {
-        eprintln!("OwnReason is offline or the journal is locked.");
+        eprintln!("StillThinking is offline or the journal is locked.");
         std::process::exit(1);
     }
     if hook.is_some() {

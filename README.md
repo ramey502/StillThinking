@@ -1,12 +1,12 @@
-# OwnReason
+# StillThinking
 
 **When you tell an AI to go ahead, what have you agreed to?**
 
-[Download for Mac · 0.6.1 preview](https://github.com/ramey502/ownreason/releases/download/v0.6.1/OwnReason-0.6.1-macOS-arm64.zip) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
+[Mac download · legacy 0.6.1 preview](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
 
-OwnReason automatically reviews the messages you send to AI tools you select. It highlights where you expressed a view, set a condition or left a decision to AI.
+StillThinking automatically reviews the messages you send to AI tools you select. It highlights where you expressed a view, set a condition or left a decision to AI.
 
-The app has a **Simplified Chinese interface** and targets Apple silicon Macs running macOS 13 or later. The ZIP includes the Mac app, an optional Edge connector and a setup guide. This preview is ad hoc signed and **has not been notarized by Apple**. macOS may block it. See the [release and SHA-256 checksum](https://github.com/ramey502/ownreason/releases/tag/v0.6.1) or build from source below.
+The app has a **Simplified Chinese interface** and targets Apple silicon Macs running macOS 13 or later. The ZIP includes the Mac app, an optional Edge connector and a setup guide. This preview is ad hoc signed and **has not been notarized by Apple**. macOS may block it. See the [release and SHA-256 checksum](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1) or build from source below.
 
 ## Why we built it
 
@@ -14,7 +14,7 @@ At first we asked AI to write code, sort notes and compare options. Then it star
 
 The uncomfortable part came later. We could point to everything we had shipped, yet sometimes struggled to explain why we had chosen one approach over another. If a tool sets the goal, makes the tradeoffs and defines success, what judgment do we still bring to the work? How easily could someone else take our place?
 
-A two-word reply can follow half an hour of careful checking. The message alone leaves that work invisible. OwnReason keeps the words you sent so you can see where you named a constraint, checked a result or left a choice open.
+A two-word reply can follow half an hour of careful checking. The message alone leaves that work invisible. StillThinking keeps the words you sent so you can see where you named a constraint, checked a result or left a choice open.
 
 ## Which decisions changed?
 
@@ -34,7 +34,7 @@ Expand **四周变化** to compare proportions over four weeks. Weeks without re
 
 ## Choose your sources once
 
-In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. Screenshots use the 0.10.0 source build. The 0.6.1 download still has the previous interface.
+In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. Screenshots use the 0.10.1 source build. The 0.6.1 download retains its original name and interface. Build from source for StillThinking.
 
 | Source | How it works |
 | --- | --- |
@@ -66,7 +66,7 @@ Install Xcode Command Line Tools and stable Rust. From the repository root, run
 
 ```sh
 sh mac/desktop.sh
-open dist/OwnReason.app
+open dist/StillThinking.app
 ```
 
 For the paired Edge build, install Node.js 20+ and run `npm run mac:local`. Use the matching app and connector from `dist/本机试用/`. Run one copy at a time. Windows builds are not yet available.

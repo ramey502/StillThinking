@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 · StillThinking
+
+- Use StillThinking across the app, connectors, packages and documentation. Existing journal keys, conversation tags and browser storage remain compatible. Update external connector paths after installing the renamed app.
+
 ## 0.10.0 · Local preview
 
 - Link the weekly summary to dated daily evidence for stated choices, changes, delegation and reported checks. Keep older supporting quotes out of the current period's message totals.
@@ -31,7 +35,7 @@
 
 ## 0.7.2 · Local preview
 
-- Use OwnReason as the app name and 原话簿 for the searchable archive. Keep the same app identifier and data paths.
+- Use the English product name and reserve 原话簿 for the searchable archive. Keep the same app identifier and data paths.
 - Show when a request gives AI a task or a choice alongside the user's own view or constraint. Count each message once in the six aggregate categories.
 - Show the latest message time by submission tool and authorized website, ignoring recognized setup checks.
 
@@ -42,7 +46,7 @@
 
 ## 0.7.0 · Local preview
 
-- Use 原话簿 as the Chinese display name. Existing application paths, encryption keys and browser grants are preserved.
+- Update the localized display name. Existing application paths, encryption keys and browser grants are preserved.
 - Add independent opt-in WorkBuddy and DeepSeek Harness connectors and local connection diagnostics. Live client validation is pending.
 - Recognize DeepSeek's chat editor and outgoing bubbles, and explain how to recover when Edge has yet to activate native messaging.
 
@@ -63,7 +67,7 @@ First downloadable Apple silicon preview. The app uses an ad hoc signature and h
 
 ## 0.5.0 · 2026-12-12
 
-First public source preview of OwnReason (主见).
+First public source preview.
 
 - Write a decision and its reason without enabling a connector.
 - Revisit brief acknowledgments and mark decisions in your own words.

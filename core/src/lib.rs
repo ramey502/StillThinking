@@ -423,6 +423,7 @@ impl Vault {
             if let Some(session) = v["session_id"].as_str().filter(|s| valid_id(s)) {
                 use hmac::{Hmac, Mac};
                 let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&self.conversation_key)?;
+                // Stable HMAC domain: changing it would split existing Codex conversations.
                 mac.update(b"ownreason/codex/session/v1\0");
                 mac.update(session.as_bytes());
                 item["conversation"] = json!(hex::encode(mac.finalize().into_bytes()));
