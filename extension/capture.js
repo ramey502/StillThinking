@@ -1,7 +1,7 @@
 (() => {
   // Registration and a navigation can both inject into the same document.
-  if (globalThis.zhiduoCaptureInstalled) return;
-  globalThis.zhiduoCaptureInstalled = true;
+  if (globalThis.stillThinkingCaptureInstalled) return;
+  globalThis.stillThinkingCaptureInstalled = true;
   const editors = 'textarea, [contenteditable="plaintext-only"], [contenteditable="true"][role="textbox"], [contenteditable="true"][data-placeholder], .tiptap[contenteditable="true"], .ProseMirror[contenteditable="true"], [data-lexical-editor="true"], div[contenteditable="true"]';
   const controlSelector = 'button, [role="button"], input[type="submit"], [class*="SendButton_sendButton"], .send-btn, .send-button, [data-testid="send-button"], [data-testid="send_message_button"]';
   const excluded = '[role="search"], [role="dialog"], [aria-modal="true"], form[role="search"], [data-message-author-role], [data-testid="user-message"]';
@@ -161,7 +161,7 @@
   }
   // Isolated extension world only. Used by the integration test to wait for
   // a real authorization response after activating a background tab.
-  globalThis.zhiduoSourceReady = () => active;
+  globalThis.stillThinkingSourceReady = () => active;
   updateStatus();
   setInterval(updateStatus, 1800);
   window.addEventListener('focus', updateStatus);

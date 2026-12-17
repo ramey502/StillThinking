@@ -368,11 +368,17 @@ impl Vault {
                     )
                     .map_err(|_| "encrypt")?;
                 return Ok(
-                    json!({"key":hex::encode(key),"archive":format!("ZD1.{}",B64.encode([nonce.as_slice(),&data].concat()))}),
+                    json!({"key":hex::encode(key),"archive":format!("StillThinking1.{}",B64.encode([nonce.as_slice(),&data].concat()))}),
                 );
             }
             "restore" => {
-                let raw = B64.decode(field(v, "archive")?.strip_prefix("ZD1.").ok_or("format")?)?;
+                let archive = field(v, "archive")?;
+                let raw = B64.decode(
+                    archive
+                        .strip_prefix("StillThinking1.")
+                        .or_else(|| archive.strip_prefix("ZD1."))
+                        .ok_or("format")?,
+                )?;
                 if raw.len() < 28 {
                     return Err("invalid".into());
                 }
@@ -421,16 +427,31 @@ impl Vault {
             json!({"source":source,"text":text,"time":time.to_rfc3339(),"role":"user","id":id});
         if source == "codex" {
             if let Some(session) = v["session_id"].as_str().filter(|s| valid_id(s)) {
-                use hmac::{Hmac, Mac};
-                let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&self.conversation_key)?;
-                // Stable HMAC domain: changing it would split existing Codex conversations.
-                mac.update(b"ownreason/codex/session/v1\0");
-                mac.update(session.as_bytes());
-                item["conversation"] = json!(hex::encode(mac.finalize().into_bytes()));
+                // Original session IDs are never stored. Only an ongoing legacy thread
+                // can be recognized when its next submission arrives.
+                let old = self.session_tag(b"ownreason/codex/session/v1\0", session)?;
+                let linked: bool = self.db.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM entries WHERE source='codex' AND body IS NOT NULL
+                     AND json_extract(body,'$.conversation')=?1)",
+                    [&old],
+                    |r| r.get(0),
+                )?;
+                item["conversation"] = json!(if linked {
+                    old
+                } else {
+                    self.session_tag(b"stillthinking/codex/session/v1\0", session)?
+                });
             }
         }
         self.receive(&item)?;
         Ok(json!({"ok":true}))
+    }
+    fn session_tag(&self, domain: &[u8], session: &str) -> Result<String> {
+        use hmac::{Hmac, Mac};
+        let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&self.conversation_key)?;
+        mac.update(domain);
+        mac.update(session.as_bytes());
+        Ok(hex::encode(mac.finalize().into_bytes()))
     }
     fn signed(&self, v: Value) -> Value {
         let msg = v.to_string();

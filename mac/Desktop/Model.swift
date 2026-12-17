@@ -6,10 +6,10 @@ import CryptoKit
 
 typealias Object = [String:Any]
 
-@_silgen_name("zd_call") private func call(_ request: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>
-@_silgen_name("zd_free") private func releaseReply(_ reply: UnsafeMutablePointer<CChar>)
+@_silgen_name("stillthinking_call") private func call(_ request: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>
+@_silgen_name("stillthinking_free") private func releaseReply(_ reply: UnsafeMutablePointer<CChar>)
 
-enum Failure: Error { case unavailable }
+enum Failure: Error { case unavailable, conflictingLibraries }
 
 func invoke(_ request: Object) throws -> Object {
     let data = try JSONSerialization.data(withJSONObject: request)
@@ -18,28 +18,6 @@ func invoke(_ request: Object) throws -> Object {
     guard let response = try JSONSerialization.jsonObject(with: Data(String(cString: raw).utf8)) as? Object,
           response["error"] == nil else { throw Failure.unavailable }
     return response
-}
-
-private func databaseKey(create: Bool) throws -> String {
-    let query: Object = [kSecClass as String:kSecClassGenericPassword,
-                         kSecAttrService as String:"com.zhiduo.desktop",
-                         kSecAttrAccount as String:"journal-v1"]
-    var read = query
-    read[kSecReturnData as String] = true
-    var value: CFTypeRef?
-    let status = SecItemCopyMatching(read as CFDictionary, &value)
-    var data: Data
-    if status == errSecSuccess, let existing = value as? Data {
-        data = existing
-    } else if status == errSecItemNotFound && create {
-        data = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw Failure.unavailable }
-    } else { throw Failure.unavailable }
-    guard data.count == 32 else { throw Failure.unavailable }
-    return data.map { String(format:"%02x",$0) }.joined()
 }
 
 let webIDs = ["deepseek","doubao","chatgpt","claude","zhipu","kimi","qianwen","yuanbao","zai"]
@@ -57,7 +35,14 @@ let labels: [String:String] = {
 }()
 let bridgePath = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/bridge").path
 let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-let manifest = support.appendingPathComponent("Microsoft Edge/NativeMessagingHosts/com.zhiduo.edge.json")
+let hosts = support.appendingPathComponent("Microsoft Edge/NativeMessagingHosts")
+let manifest = hosts.appendingPathComponent(LibraryMigration.host + ".json")
+func matchingHost(_ name: String) -> Bool {
+    let path = hosts.appendingPathComponent(name + ".json")
+    guard let data = try? Data(contentsOf: path),
+          let item = try? JSONSerialization.jsonObject(with: data) as? Object else { return false }
+    return item["name"] as? String == name && item["path"] as? String == bridgePath
+}
 let origin = "chrome-extension://cdeeigkfegjiipbcgdccgemcfbhbejop/"
 
 struct Reflection: Decodable {
@@ -193,19 +178,20 @@ enum JournalSection: String, Hashable {
     #else
     init() {
         do {
-            let dir = support.appendingPathComponent("Zhiduo")
-            let fm = FileManager.default
-            try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions:0o700])
-            try fm.setAttributes([.posixPermissions:0o700], ofItemAtPath: dir.path)
-            let key = try databaseKey(create: !fm.fileExists(atPath: dir.appendingPathComponent("journal.sqlite").path))
-            _ = try invoke(["op":"start","dir":dir.path,"key":key])
+            try LibraryMigration.open()
             ready = true
             native.start(self)
-            hostInstalled = (try? JSONSerialization.jsonObject(with: Data(contentsOf: manifest)) as? Object)?["path"] as? String == bridgePath
+            hostInstalled = matchingHost(LibraryMigration.host)
+            if !hostInstalled, !FileManager.default.fileExists(atPath: manifest.path),
+               matchingHost(LibraryMigration.previousHost) {
+                register()
+            }
             reload()
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.tick() }
             }
+        } catch Failure.conflictingLibraries {
+            self.error = "发现新旧两个记录目录，已停止升级。请保留两个目录，核对后再继续。"
         } catch { self.error = "无法打开加密记录库。请检查钥匙串权限，或确认 StillThinking 没有重复运行。" }
     }
 
@@ -263,7 +249,7 @@ enum JournalSection: String, Hashable {
             #if LOCAL_EDGE
             origins.append("chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/")
             #endif
-            let value: Object = ["name":"com.zhiduo.edge","description":"StillThinking 本机连接器","path":bridgePath,
+            let value: Object = ["name":LibraryMigration.host,"description":"StillThinking 本机连接器","path":bridgePath,
                                  "type":"stdio","allowed_origins":origins]
             try JSONSerialization.data(withJSONObject:value,options:.prettyPrinted).write(to:manifest,options:.atomic)
             hostInstalled = true
@@ -282,7 +268,7 @@ enum JournalSection: String, Hashable {
 
     func backup() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "StillThinking-\(Date.now.formatted(.iso8601.year().month().day())).zd"
+        panel.nameFieldStringValue = "StillThinking-\(Date.now.formatted(.iso8601.year().month().day())).stillthinking"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let result = try invoke(["op":"backup"])

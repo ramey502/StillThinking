@@ -83,6 +83,40 @@ fn serve(stream: &mut UnixStream, vault: &Mutex<Vault>, token: &str) -> Result<(
     stream.write_all(&data)?;
     Ok(())
 }
+// Migration preflight is accessible only through the in-process API.
+// Never create a missing journal or run schema upgrades before moving it.
+fn check_library(value: &Value) -> Result<Value> {
+    let dir = Path::new(field(value, "dir")?);
+    match UnixStream::connect(dir.join("app.sock")) {
+        Err(e)
+            if matches!(
+                e.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused
+            ) =>
+        {
+            ()
+        }
+        _ => return Err("running".into()),
+    }
+    let key: [u8; 32] = hex::decode(field(value, "key")?)?
+        .try_into()
+        .map_err(|_| "key")?;
+    let db = Connection::open_with_flags(
+        dir.join("journal.sqlite"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )?;
+    db.execute_batch(&format!(
+        "PRAGMA key=\"x'{}'\"; PRAGMA temp_store=MEMORY;",
+        hex::encode(key)
+    ))?;
+    let _: String = db.query_row("PRAGMA cipher_version", [], |r| r.get(0))?;
+    let check: String = db.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+    if check != "ok" {
+        return Err("integrity".into());
+    }
+    let records: i64 = db.query_row("SELECT count(body) FROM entries", [], |r| r.get(0))?;
+    Ok(json!({"records":records}))
+}
 fn start(value: &Value) -> Result<Value> {
     if STORE.get().is_some() {
         return Err("started".into());
@@ -112,6 +146,9 @@ fn start(value: &Value) -> Result<Value> {
 }
 fn run(data: &[u8]) -> Result<Value> {
     let v: Value = serde_json::from_slice(data)?;
+    if v["op"] == "check-library" {
+        return check_library(&v);
+    }
     if v["op"] == "start" {
         return start(&v);
     }
@@ -123,7 +160,7 @@ fn run(data: &[u8]) -> Result<Value> {
         .admin(&v)
 }
 #[no_mangle]
-pub unsafe extern "C" fn zd_call(raw: *const c_char) -> *mut c_char {
+pub unsafe extern "C" fn stillthinking_call(raw: *const c_char) -> *mut c_char {
     let reply = std::panic::catch_unwind(|| {
         run(CStr::from_ptr(raw).to_bytes()).unwrap_or_else(|_| json!({"error":true}))
     })
@@ -131,6 +168,6 @@ pub unsafe extern "C" fn zd_call(raw: *const c_char) -> *mut c_char {
     CString::new(reply.to_string()).unwrap().into_raw()
 }
 #[no_mangle]
-pub unsafe extern "C" fn zd_free(raw: *mut c_char) {
+pub unsafe extern "C" fn stillthinking_free(raw: *mut c_char) {
     drop(CString::from_raw(raw));
 }

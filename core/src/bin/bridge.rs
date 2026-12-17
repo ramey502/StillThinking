@@ -33,7 +33,7 @@ fn request(dir: &std::path::Path, bytes: &[u8]) -> Result<Vec<u8>> {
 }
 fn run(hook: Option<&str>) -> Result<()> {
     let dir = PathBuf::from(env::var_os("HOME").ok_or("home")?)
-        .join("Library/Application Support/Zhiduo");
+        .join("Library/Application Support/StillThinking");
     if env::args().nth(1).as_deref() == Some("--connection-status") {
         let token = std::fs::read_to_string(dir.join("codex.token"))?;
         let msg = json!({"connector":"connection-status","token":token});

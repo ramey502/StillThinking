@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0 · StillThinking identifiers
+
+- Move the existing encrypted journal and preserve device grants, source selections and Codex conversation continuity. The app, Keychain service, bridge and Edge host now use StillThinking identifiers.
+- Migrate records, profile keys and queued messages in the same Edge profile and extension ID. Keep the old extension installed during the upgrade.
+- Write new encrypted backups as `.stillthinking` and continue reading `.zd` archives. See the [upgrade guide](docs/本机试用.md).
+
 ## 0.10.1 · StillThinking
 
 - Use StillThinking across the app, connectors, packages and documentation. Existing journal keys, conversation tags and browser storage remain compatible. Update external connector paths after installing the renamed app.

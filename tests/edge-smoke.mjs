@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
 const source = 'dist/本机试用/Edge';
-const temp = await mkdtemp('/private/tmp/zd-');
+const temp = await mkdtemp('/private/tmp/stillthinking-edge-');
 const extension = join(temp, 'extension');
 await cp(source, extension, { recursive: true });
 const manifestPath = join(extension, 'manifest.json');
@@ -99,7 +99,7 @@ client.stdout.on('data',chunk=>{
 client.on('exit',()=>process.exit(0));
 `);
 await chmod(wrapper,0o700);
-const host = 'com.zhiduo.edge';
+const host = 'com.stillthinking.edge';
 await writeFile(join(folder,host+'.json'),JSON.stringify({name:host,path:wrapper,type:'stdio',description:'Testing',allowed_origins:['chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/']}));
 const proc = spawn(`/Applications/${name}.app/Contents/MacOS/${name}`, [
   '--headless', '--no-first-run', '--disable-background-networking', '--disable-sync',
@@ -195,6 +195,12 @@ try {
   const {id} = await rpc('Extensions.loadUnpacked',{path:extension});
   assert.equal(id, 'gnghbpajnlhbhfpimkpnlmcldnkinlhc');
   const base = 'chrome-extension://'+id;
+  if (process.env.TEST_GRANTS !== '1') {
+    // Seed the previous release in a disposable profile before opening the popup.
+    const seed = await target(base+'/privacy.html');
+    await until(seed, '!!document.querySelector("main")');
+    await seed.ui('('+seedLegacy.toString()+')()');
+  }
   const popup = await target(base+'/popup.html');
   await until(popup,"document.querySelector('#deepseek')?.disabled===false");
   const ask = (type,fields={})=>popup.ui('chrome.runtime.sendMessage('+JSON.stringify({type,...fields})+')');
@@ -203,6 +209,11 @@ try {
     assert.deepEqual(grants.origins,[]);
     assert(!grants.permissions.includes('nativeMessaging'));
     console.log('Edge default permissions OK');
+    assert.deepEqual((await ask('records')).records,[{source:'doubao',id:'previous',text:'fixture'}]);
+    assert.equal(await popup.ui('('+checkUpgrade.toString()+')()'),true);
+    await ask('clear');
+    assert.equal((await ask('records')).records.length,0);
+    console.log('Edge legacy records, non-exportable keys, encrypted queue and deletion OK');
   } else {
     const pages = [];
     for (const [site] of cases) await ask('set-source',{source:site,enabled:true});
@@ -251,7 +262,7 @@ try {
       const source=cases[i][0];
       await page.focus();
       const pattern=new URL(cases[i][1]).origin+'/*';
-      await until(popup,"chrome.tabs.query({url:"+JSON.stringify(pattern)+"}).then(async t=>(await chrome.scripting.executeScript({target:{tabId:t[0].id},func:()=>globalThis.zhiduoSourceReady?.()===true}))[0].result)");
+      await until(popup,"chrome.tabs.query({url:"+JSON.stringify(pattern)+"}).then(async t=>(await chrome.scripting.executeScript({target:{tabId:t[0].id},func:()=>globalThis.stillThinkingSourceReady?.()===true}))[0].result)");
       await capture(page,source + ' 回车');
       await wait(160);
       await capture(page,source + ' 点击','click');
@@ -286,7 +297,7 @@ try {
     await writeFile(join(temp,'drop'),'2');
     await popup.ui("chrome.scripting.executeScript({target:{tabId:"+tabId+"},func:()=>chrome.runtime.sendMessage({type:'record',entry:{id:'lost-receipt',time:new Date().toISOString(),session:'test',text:'回执测试'}})})");
     assert.equal((await admin('state')).entries.length,cases.length*2+2);
-    const queued = await popup.ui("new Promise((resolve,reject)=>{const req=indexedDB.open('zhiduo');req.onsuccess=()=>{const q=req.result.transaction('queue').objectStore('queue').getAll();q.onsuccess=()=>resolve(q.result.map(x=>({id:x.id,encrypted:x.body instanceof ArrayBuffer&&!x.text})))}})");
+    const queued = await popup.ui("new Promise((resolve,reject)=>{const req=indexedDB.open('stillthinking');req.onsuccess=()=>{const q=req.result.transaction('queue').objectStore('queue').getAll();q.onsuccess=()=>resolve(q.result.map(x=>({id:x.id,encrypted:x.body instanceof ArrayBuffer&&!x.text})))}})");
     assert.deepEqual(queued,[{id:'lost-receipt',encrypted:true}]);
     assert.equal((await ask('settings')).count,0);
     assert.equal((await admin('state')).entries.length,cases.length*2+2);
@@ -356,4 +367,40 @@ try {
   fixture.stdin.end();
   if(proc.exitCode===null&&proc.signalCode===null){const stopped=new Promise(ok=>proc.once('close',ok));proc.kill();await stopped;}
   await rm(temp,{recursive:true,force:true,maxRetries:6});
+}
+
+async function seedLegacy() {
+  const local = await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const algorithm = {name:'ECDSA',namedCurve:'P-256'};
+  const pair = await crypto.subtle.generateKey(algorithm,false,['sign','verify']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = await crypto.subtle.encrypt({name:'AES-GCM',iv},local,new TextEncoder().encode('pending'));
+  await new Promise((resolve,reject)=>{
+    const open=indexedDB.open('zhiduo',2);
+    open.onupgradeneeded=()=>{
+      const db=open.result;
+      db.createObjectStore('keys').add({local,signing:pair.privateKey,verify:pair.publicKey},'profile');
+      db.createObjectStore('queue',{keyPath:'id'}).add({id:'queued',iv,body,at:Date.now()});
+      db.createObjectStore('records',{keyPath:['source','id']}).add({source:'doubao',id:'previous',text:'fixture'});
+    };
+    open.onsuccess=()=>{open.result.close(); resolve(true)};
+    open.onerror=()=>reject(open.error);
+  });
+}
+async function checkUpgrade() {
+  const names=(await indexedDB.databases()).map(d=>d.name);
+  if(names.includes('zhiduo') || !names.includes('stillthinking'))return false;
+  const read = request=>new Promise((resolve,reject)=>{
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+  const db=await read(indexedDB.open('stillthinking'));
+  const {local,signing,verify}=await read(db.transaction('keys').objectStore('keys').get('profile'));
+  const {iv,body}=await read(db.transaction('queue').objectStore('queue').get('queued'));
+  db.close();
+  const result=await crypto.subtle.decrypt({name:'AES-GCM',iv},local,body);
+  const algorithm={name:'ECDSA',hash:'SHA-256'};
+  const signature=await crypto.subtle.sign(algorithm,signing,result);
+  return !local.extractable && !signing.extractable && new TextDecoder().decode(result)==='pending'
+    && await crypto.subtle.verify(algorithm,verify,signature,result);
 }

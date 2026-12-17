@@ -33,7 +33,9 @@ Qwen requests use Alibaba Cloud Model Studio Beijing at `dashscope.aliyuncs.com`
 
 ## Local storage
 
-The Mac database uses SQLCipher and a random key in Keychain. To keep earlier installations readable, the storage directory remains `~/Library/Application Support/Zhiduo`, with the historical bundle and keychain identifiers. The local service uses a user-private Unix socket. It opens no management web port. Device compromise or a malicious process running as the same user can still expose sensitive material.
+The Mac database uses SQLCipher and a random key in Keychain. Version 0.11.0 checks the old encrypted journal before moving its directory from `~/Library/Application Support/Zhiduo` to `~/Library/Application Support/StillThinking`. It verifies a copy of the same key under the new Keychain service `com.stillthinking.desktop` and retains the previous Keychain item. If both directories exist, the upgrade stops without merging them. The local service uses a user-private Unix socket. It opens no management web port. Device compromise or a malicious process running as the same user can still expose sensitive material.
+
+Within the same extension ID and profile, the extension transfers records, non-exportable keys and pending ciphertext in a single IndexedDB upgrade transaction. It checks the stored keys before removing the previous database. Different extension IDs cannot share these records. See the [upgrade guide](docs/本机试用.md) before switching channels.
 
 In a paired profile, unconfirmed items are limited to 500. Acknowledged items are removed. Entries older than seven days expire when the extension next runs cleanup. A disconnected service can cause missed submissions. Local captures can contain sensitive text you deliberately put in an AI prompt. Never rely on the app to redact secrets.
 

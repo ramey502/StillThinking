@@ -13,6 +13,7 @@ node_modules/
 *.db
 *.db-*
 *.zd
+*.stillthinking
 *.log
 *.app/
 *.p12

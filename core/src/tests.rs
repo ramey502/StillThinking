@@ -276,3 +276,42 @@ fn codex_conversation_is_local_and_only_for_verified_submissions() {
     drop(db);
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn upgrades_keep_legacy_groups_and_restore_old_archives() {
+    let mut db = fresh();
+    db.admin(&json!({"op":"flag","name":"codex","on":true}))
+        .unwrap();
+    let tag = db
+        .session_tag(b"ownreason/codex/session/v1\0", "old-session")
+        .unwrap();
+    let mut old = entry();
+    old["source"] = json!("codex");
+    old["conversation"] = json!(tag);
+    db.insert(&[old]).unwrap();
+    for session in ["old-session", "new-session"] {
+        db.submission(
+            "codex",
+            &json!({"hook_event_name":"UserPromptSubmit","prompt":"next","session_id":session}),
+        )
+        .unwrap();
+    }
+    let rows = db.all().unwrap();
+    assert_eq!(rows[1]["conversation"], tag);
+    assert_eq!(
+        rows[2]["conversation"],
+        db.session_tag(b"stillthinking/codex/session/v1\0", "new-session")
+            .unwrap()
+    );
+    let mut backup = db.admin(&json!({"op":"backup"})).unwrap();
+    backup["op"] = json!("restore");
+    let archive = backup["archive"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("StillThinking1.")
+        .unwrap();
+    backup["archive"] = json!(format!("ZD1.{archive}"));
+    let mut restored = fresh();
+    restored.admin(&backup).unwrap();
+    assert_eq!(restored.all().unwrap(), rows);
+}

@@ -1,5 +1,5 @@
 // No credentials or private keys are exposed to content scripts.
-const host = 'com.zhiduo.edge';
+const host = 'com.stillthinking.edge';
 let channel;
 let channelIdle;
 let chain = Promise.resolve();

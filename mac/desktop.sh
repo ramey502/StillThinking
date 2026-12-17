@@ -35,13 +35,13 @@ done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 # Remove local archive paths from linker debug symbols before final signing.
 xcrun strip -S -x "$bin/StillThinking" "$bin/bridge"
-codesign --force --sign - "$bin/bridge"
+codesign --force --sign - --identifier com.stillthinking.bridge "$bin/bridge"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 if [ -n "$flag" ]; then
-  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/StillThinking-0.10.1-macOS-$(uname -m).zip"
+  ditto -c -k --norsrc --noextattr --keepParent "dist/本机试用" "dist/StillThinking-0.11.0-macOS-$(uname -m).zip"
 else
-  ditto -c -k --keepParent "$app" "dist/StillThinking-Mac-0.10.1.zip"
+  ditto -c -k --keepParent "$app" "dist/StillThinking-Mac-0.11.0.zip"
 fi
-(cd extension && zip -q -FS -r ../dist/StillThinking-edge-0.10.1.zip . -x '*.DS_Store' '_metadata/*')
+(cd extension && zip -q -FS -r ../dist/StillThinking-edge-0.11.0.zip . -x '*.DS_Store' '_metadata/*')
 printf '%s\n' "$app"
