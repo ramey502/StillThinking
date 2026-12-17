@@ -1,5 +1,7 @@
 # Privacy and data flow
 
+[浏览器扩展隐私说明（简体中文）](PRIVACY.zh-CN.md)
+
 StillThinking is a personal journal. Use it for your own work on a device you control. The project runs no collection server and has no advertising or analytics SDK. Local review works offline. Your AI providers continue to handle anything you send them under their own terms.
 
 | Input | What is retained | User control |
