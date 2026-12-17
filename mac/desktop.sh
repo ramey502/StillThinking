@@ -28,9 +28,9 @@ xcrun swiftc $flag -O -parse-as-library -target "$(uname -m)-apple-macos13.0" ma
 icons="$PWD/.build/AppIcon.iconset"
 mkdir -p "$icons"
 for size in 16 32 128 256 512; do
-  sips -z "$size" "$size" extension/icons/128.png --out "$icons/icon_${size}x${size}.png" >/dev/null
+  sips -z "$size" "$size" artwork/icon.png --out "$icons/icon_${size}x${size}.png" >/dev/null
   double=$((size * 2))
-  sips -z "$double" "$double" extension/icons/128.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+  sips -z "$double" "$double" artwork/icon.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 # Remove local archive paths from linker debug symbols before final signing.
