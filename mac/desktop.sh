@@ -7,7 +7,10 @@ export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/.build/module-ca
 app="$PWD/dist/StillThinking.app"
 unset STILLTHINKING_DEV_ORIGIN
 flag=""
-if [ "${1:-}" = "--local" ]; then
+if [ "${1:-}" = "--distribution" ]; then
+  app="${2:?Missing staging directory}/StillThinking.app"
+  test ! -e "$app" || { echo "Distribution staging directory already contains an app" >&2; exit 1; }
+elif [ "${1:-}" = "--local" ]; then
   export STILLTHINKING_DEV_ORIGIN="chrome-extension://gnghbpajnlhbhfpimkpnlmcldnkinlhc/"
   node mac/local-edge.mjs
   cp docs/本机试用.md "dist/本机试用/使用说明.md"
@@ -17,7 +20,7 @@ fi
 bin="$app/Contents/MacOS"
 mkdir -p "$bin" "$app/Contents/Resources" "$CLANG_MODULE_CACHE_PATH"
 cargo build --release --features mac-host --manifest-path core/Cargo.toml --locked
-if [ -n "$flag" ]; then
+if [ -n "$flag" ] || [ "${1:-}" = "--distribution" ]; then
   node mac/notices.mjs "$app/Contents/Resources/Dependencies.txt"
 fi
 cp mac/Desktop/Info.plist "$app/Contents/"
@@ -35,6 +38,13 @@ done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 # Remove local archive paths from linker debug symbols before final signing.
 xcrun strip -S -x "$bin/StillThinking" "$bin/bridge"
+if [ "${1:-}" = "--distribution" ]; then
+  # Exercise hardened runtime before acquiring a release identity. No preview ZIP.
+  codesign --force --sign - --options runtime --identifier com.stillthinking.bridge "$bin/bridge"
+  codesign --force --sign - --options runtime "$app"
+  codesign --verify --deep --strict "$app"
+  exit 0
+fi
 codesign --force --sign - --identifier com.stillthinking.bridge "$bin/bridge"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"

@@ -29,3 +29,5 @@ To reproduce the no-extension comparison, run `node tests/edge-accessibility.mjs
 - Preserve compatibility with existing local journals and backups or provide a tested migration.
 
 Contributions are accepted under the project's MIT license. Please be constructive, respect different workflows and discuss design choices using evidence.
+
+See [Mac distribution](docs/mac-release.md) for Developer ID signing, notarization and verification of the GitHub release assets.
