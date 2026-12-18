@@ -2,7 +2,7 @@
 
 **当你对 AI 说「好的，继续干吧」，你同意的究竟是什么？**
 
-[下载 Mac 预览版 0.11.0](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/StillThinking-0.11.0-macOS-arm64.zip) · [SHA256SUMS](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/SHA256SUMS) · [发布说明](https://github.com/ramey502/StillThinking/releases/tag/v0.11.0-preview.1) · [安装与接入](docs/本机试用.md) · [English](README.md)
+[下载 Mac 预览版 0.11.0](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/StillThinking-0.11.0-macOS-arm64.zip) · [从 Edge 商店安装扩展](https://microsoftedge.microsoft.com/addons/detail/cdeeigkfegjiipbcgdccgemcfbhbejop) · [SHA256SUMS](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/SHA256SUMS) · [发布说明](https://github.com/ramey502/StillThinking/releases/tag/v0.11.0-preview.1) · [安装与接入](docs/本机试用.md) · [English](README.md)
 
 适用于 **Apple 芯片 Mac，macOS 13 及以上**，界面为简体中文。预览版使用临时签名，**未经 Apple 公证**，系统可能阻止打开。
 
@@ -48,7 +48,7 @@ StillThinking 在本机自动整理你发给 AI 的话。一天或一周下来�
 
 文中截图来自 0.10.1 源码版。WorkBuddy 和 DeepSeek Harness 默认关闭，已通过模拟提交测试，尚待真实客户端验证。
 
-平时在 Edge 里聊天，可以使用同包的扩展或 0.11.0 版商店扩展，二选一。展开「网页收录」后按网站授权。扩展会核对新出现的本人消息，单独清空输入框不会收录。网页缺少作者标记或改版时可能漏记。只用应用时可跳过这一步。[查看支持范围与接入步骤](docs/本机试用.md)
+在 Edge 里使用 AI 时，商店版和压缩包里的扩展只需安装一个。按[连接指南](docs/本机试用.md#edge-网页)完成配对，逐个授权要收录的网站。扩展会核对新出现的本人消息，单独清空输入框不会收录。网页缺少作者标记或改版时可能漏记。只用应用时可跳过这一步。[查看支持范围与接入步骤](docs/本机试用.md)
 
 ## AI 在这里做什么
 

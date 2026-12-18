@@ -2,7 +2,7 @@
 
 **When you tell an AI to go ahead, what have you agreed to?**
 
-[Download Mac preview 0.11.0](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/StillThinking-0.11.0-macOS-arm64.zip) · [SHA256SUMS](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/SHA256SUMS) · [Release notes](https://github.com/ramey502/StillThinking/releases/tag/v0.11.0-preview.1) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
+[Download Mac preview 0.11.0](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/StillThinking-0.11.0-macOS-arm64.zip) · [Install the Edge extension](https://microsoftedge.microsoft.com/addons/detail/cdeeigkfegjiipbcgdccgemcfbhbejop) · [SHA256SUMS](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/SHA256SUMS) · [Release notes](https://github.com/ramey502/StillThinking/releases/tag/v0.11.0-preview.1) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
 
 StillThinking automatically reviews the messages you send to AI tools you select. It highlights where you expressed a view, set a condition or left a decision to AI.
 
@@ -10,7 +10,7 @@ StillThinking automatically reviews the messages you send to AI tools you select
 
 1. Save the ZIP and SHA256SUMS in the same folder. Run `shasum -a 256 -c SHA256SUMS` there and check that the ZIP reports `OK`.
 2. Back up your journal and quit any existing copy before upgrading. Unzip the archive, move `StillThinking.app` from `本机试用` into Applications and open it there.
-3. Choose **收录来源** in the sidebar and follow the setup steps for your tools. The bundled Edge folder is optional. Codex uses a separate submission hook.
+3. Choose **收录来源** in the sidebar and follow the setup steps for your tools. For web capture, install either the store extension or the bundled copy, then follow the [pairing guide](docs/本机试用.md#edge-网页). Codex uses a separate submission hook.
 
 ## Why we built it
 
