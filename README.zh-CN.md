@@ -2,9 +2,13 @@
 
 **当你对 AI 说「好的，继续干吧」，你同意的究竟是什么？**
 
-[下载旧版 Mac 预览包 0.6.1](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1) · [安装与接入](docs/本机试用.md) · [English](README.md)
+[下载 Mac 预览版 0.11.0](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/StillThinking-0.11.0-macOS-arm64.zip) · [SHA256SUMS](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/SHA256SUMS) · [发布说明](https://github.com/ramey502/StillThinking/releases/tag/v0.11.0-preview.1) · [安装与接入](docs/本机试用.md) · [English](README.md)
 
-适用于 Apple 芯片 Mac，目标系统 macOS 13 及以上。界面为简体中文。下载包使用本地临时签名，未经 Apple 公证，macOS 可能阻止启动。[发布页](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1)提供 SHA-256 校验文件，也可以从源码构建。
+适用于 **Apple 芯片 Mac，macOS 13 及以上**，界面为简体中文。预览版使用临时签名，**未经 Apple 公证**，系统可能阻止打开。
+
+1. 将 ZIP 和 SHA256SUMS 下载到同一文件夹。在该目录运行 `shasum -a 256 -c SHA256SUMS`，确认文件名后显示 `OK`。
+2. 升级前先备份并完全退出旧版。解压 ZIP，把「本机试用」里的 `StillThinking.app` 移到「应用程序」，从那里打开。
+3. 在「收录来源」选择工具，按提示完成接入。只用 Codex 时可以跳过 Edge 文件夹。[首次打开、升级和权限说明](docs/本机试用.md#安装)
 
 StillThinking 在本机自动整理你发给 AI 的话。一天或一周下来，哪些选择由你提出？哪些决定交给了 AI？
 
@@ -40,11 +44,11 @@ StillThinking 在本机自动整理你发给 AI 的话。一天或一周下来�
 
 在侧栏打开「收录来源」，只接入自己希望记录的工具。正常发送后，「每日回顾」和「每周回顾」会在本机自动更新。展开或收起左侧栏都不影响收录。「原话簿」支持搜索、筛选、备注和删除。无需填写日记。
 
-在「收录来源」点「核对原话」可以查看最近一条消息。「自动收到」表示本次启动后已写入新消息。配套扩展也需更新到 0.7.3，才能区分网页自动收录与历史导入。
+在「收录来源」点「核对原话」可以查看最近一条消息。「自动收到」表示本次启动后已写入新消息。网页收录请使用与预览版配套的 0.11.0 扩展。
 
-文中截图来自 0.10.1 源码版。上方 0.6.1 下载包仍沿用原名和旧界面。可从源码构建 StillThinking。WorkBuddy 和 DeepSeek Harness 默认关闭，已通过模拟提交测试，尚待真实客户端验证。
+文中截图来自 0.10.1 源码版。WorkBuddy 和 DeepSeek Harness 默认关闭，已通过模拟提交测试，尚待真实客户端验证。
 
-平时在 Edge 里聊天，需要同包的扩展。展开「网页收录」后按网站授权。扩展会核对新出现的本人消息，单独清空输入框不会收录。网页缺少作者标记或改版时可能漏记。只用应用时可跳过这一步。[查看支持范围与接入步骤](docs/本机试用.md)
+平时在 Edge 里聊天，可以使用同包的扩展或 0.11.0 版商店扩展，二选一。展开「网页收录」后按网站授权。扩展会核对新出现的本人消息，单独清空输入框不会收录。网页缺少作者标记或改版时可能漏记。只用应用时可跳过这一步。[查看支持范围与接入步骤](docs/本机试用.md)
 
 ## AI 在这里做什么
 

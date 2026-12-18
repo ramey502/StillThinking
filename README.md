@@ -2,11 +2,15 @@
 
 **When you tell an AI to go ahead, what have you agreed to?**
 
-[Mac download · legacy 0.6.1 preview](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
+[Download Mac preview 0.11.0](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/StillThinking-0.11.0-macOS-arm64.zip) · [SHA256SUMS](https://github.com/ramey502/StillThinking/releases/download/v0.11.0-preview.1/SHA256SUMS) · [Release notes](https://github.com/ramey502/StillThinking/releases/tag/v0.11.0-preview.1) · [中文介绍](README.zh-CN.md) · [安装与接入](docs/本机试用.md)
 
 StillThinking automatically reviews the messages you send to AI tools you select. It highlights where you expressed a view, set a condition or left a decision to AI.
 
-The app has a **Simplified Chinese interface** and targets Apple silicon Macs running macOS 13 or later. The ZIP includes the Mac app, an optional Edge connector and a setup guide. This preview is ad hoc signed and **has not been notarized by Apple**. macOS may block it. See the [release and SHA-256 checksum](https://github.com/ramey502/StillThinking/releases/tag/v0.6.1) or build from source below.
+**Apple silicon · macOS 13 or later · Simplified Chinese interface.** This preview is ad hoc signed and **has not been notarized by Apple**. macOS may block it. See [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445).
+
+1. Save the ZIP and SHA256SUMS in the same folder. Run `shasum -a 256 -c SHA256SUMS` there and check that the ZIP reports `OK`.
+2. Back up your journal and quit any existing copy before upgrading. Unzip the archive, move `StillThinking.app` from `本机试用` into Applications and open it there.
+3. Choose **收录来源** in the sidebar and follow the setup steps for your tools. The bundled Edge folder is optional. Codex uses a separate submission hook.
 
 ## Why we built it
 
@@ -34,7 +38,7 @@ Expand **四周变化** to compare proportions over four weeks. Weeks without re
 
 ## Choose your sources once
 
-In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. Screenshots use the 0.10.1 source build. The 0.6.1 download retains its original name and interface. Build from source for StillThinking.
+In the collapsible sidebar, open **收录来源** and connect the tools you want. **每日回顾** and **每周回顾** update automatically on your Mac. Use **原话簿** to search, filter, annotate or delete entries. In 0.7.3, **核对原话** in the source list opens the latest message on demand. An automatic receipt means a new message was saved during this run. Screenshots use the 0.10.1 source build.
 
 | Source | How it works |
 | --- | --- |
@@ -44,7 +48,7 @@ In the collapsible sidebar, open **收录来源** and connect the tools you want
 | DeepSeek Harness | Since 0.7.0. The local plugin listens for [claimed messages](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/core.md) and requires explicit user attribution. |
 | Native Mac clients | Experimental. Requires selecting an app and granting Accessibility permission. Only recognizable outgoing messages qualify. |
 
-The two new connectors have been tested with simulated events. Live desktop compatibility is still unverified. The 0.6.1 download predates them.
+WorkBuddy and DeepSeek Harness have been tested with simulated events. Live compatibility with these clients is still unverified.
 
 Leave web capture collapsed if you only use apps. Ordinary Edge tabs require the connector. Clearing the editor alone does not save a message. Missing author markers or changing page layouts can cause missed entries. A visible submission cannot prove delivery. Check important entries against the original. [Setup guide in Chinese](docs/本机试用.md)
 
